@@ -75,7 +75,7 @@ pub fn seal_legacy(settings: &crate::settings::SettingsStore) {
     }
     match seal(&own.key) {
         Ok(key) => {
-            settings.update(&serde_json::json!({ "ownKey": { "baseUrl": own.base_url, "model": own.model, "key": key } }), crate::settings::Origin::Local);
+            settings.update(&serde_json::json!({ "ownKey": { "baseUrl": own.base_url, "model": own.model, "key": key } }));
         }
         Err(_) => crate::warn!("settings", "The existing API key needs an available OS keychain; the saved setting was retained."),
     }

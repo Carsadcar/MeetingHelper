@@ -1,7 +1,7 @@
 //! Every session is also a plain text file (Documents/Meetingly), readable without an account and without any AI
 //! (port of electron/services/transcriptFiles.ts). Saved every minute while listening; a crash loses at most a minute.
 
-use crate::i18n::tv;
+use crate::i18n::{t, tv};
 use crate::meetings::Meeting;
 use crate::session::format_transcript;
 use regex::Regex;
@@ -28,8 +28,23 @@ pub fn transcript_text(m: &Meeting) -> String {
     let minutes = ((m.duration / 60_000.0).round() as i64).max(1);
     let when = chrono::DateTime::from_timestamp_millis(m.start_time as i64).map(|d| d.with_timezone(&chrono::Local).format("%B %-d, %Y at %-I:%M %p").to_string()).unwrap_or_default();
     let body = if m.transcript.is_empty() { m.full_transcript_text.clone() } else { format_transcript(&m.transcript) };
-    let text = [m.title.clone(), format!("{when} · {}", tv("{minutes} min", &[("minutes", minutes.to_string())])), String::new(), body, String::new()].join("\n");
+    let head = format!("{}\n{when} · {}\n", m.title, tv("{minutes} min", &[("minutes", minutes.to_string())]));
+    let text = [head, report_text(m), body, String::new()].join("\n");
     text.replace("\r\n", "\n").replace('\n', "\r\n")
+}
+
+/// The AI's report on the meeting, above the transcript; empty until there is one.
+fn report_text(m: &Meeting) -> String {
+    let Some(s) = &m.summary else { return String::new() };
+    let mut out = format!("== {} ==\n{}\n", t("Summary"), s["overview"].as_str().unwrap_or(""));
+    let lists = [("keyPoints", t("Key points")), ("decisions", t("Decisions")), ("actionItems", t("Action items")), ("nextSteps", t("Next steps")), ("followUpQuestions", t("Follow-up questions")), ("topics", t("Topics"))];
+    for (key, label) in lists {
+        let items: Vec<&str> = s[key].as_array().into_iter().flatten().filter_map(|v| v.as_str()).collect();
+        if !items.is_empty() {
+            out += &format!("\n{label}:\n- {}\n", items.join("\n- "));
+        }
+    }
+    out + "\n== == ==\n"
 }
 
 /// "Name.txt" itself or a numbered copy of it ("Name (2).txt").

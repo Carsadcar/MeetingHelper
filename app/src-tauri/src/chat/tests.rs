@@ -168,15 +168,6 @@ async fn tick() {
     tokio::time::sleep(Duration::from_millis(3)).await;
 }
 
-fn refusal(code: &str, message: &str, plan: &str) -> LlmError {
-    LlmError {
-        status: Some(429),
-        relay: Some(crate::llm::RelayError { code: code.into(), message: message.into(), plan: Some(plan.into()), limit: None, hours: Some(json!(0.5)) }),
-        message: message.into(),
-        ..Default::default()
-    }
-}
-
 fn down() -> LlmError {
     LlmError { status: Some(503), message: "503".into(), ..Default::default() }
 }
@@ -399,21 +390,6 @@ async fn a_short_rest_of_an_unfinished_sentence_is_checked_with_it() {
 }
 
 #[tokio::test]
-async fn a_failing_check_tells_the_user_once_why_hands_free_answers_stopped() {
-    let h = setup("questions");
-    for text in ["What is Kafka?", "And what is a partition?", "How do offsets work?"] {
-        h.hear(text);
-        tick().await;
-        h.fail_last(refusal("daily_limit", "Today's usage limit is reached. It resets at midnight UTC.", "pro"));
-        tick().await;
-    }
-    let errors = h.errors();
-    assert_eq!(errors.len(), 1);
-    assert!(errors[0].text.contains("Auto-answer is paused."));
-    assert!(errors[0].text.contains("usage limit"));
-}
-
-#[tokio::test]
 async fn server_trouble_is_said_after_three_failures_in_a_row_and_a_working_check_resets_the_count() {
     let h = setup("questions");
     let steps = [("What is Kafka?", true), ("And what is a partition?", true), ("Nice weather today.", false), ("How do offsets work?", true), ("What is a consumer group?", true)];
@@ -434,25 +410,6 @@ async fn server_trouble_is_said_after_three_failures_in_a_row_and_a_working_chec
     tick().await;
     assert_eq!(h.errors().len(), 1);
     assert!(h.errors()[0].text.contains("Auto-answer is paused."));
-}
-
-#[tokio::test]
-async fn never_reports_busy_or_slow_down_and_says_paused_once_for_the_listening_limit() {
-    let h = setup("questions");
-    for code in ["busy", "rate_limit", "busy", "rate_limit"] {
-        h.hear(&format!("Question about {code} number {}?", h.calls()));
-        tick().await;
-        h.fail_last(refusal(code, "x", "free"));
-        tick().await;
-    }
-    assert_eq!(h.errors().len(), 0);
-    h.hear("What is Kafka?");
-    tick().await;
-    h.fail_last(refusal("listening_limit", "Live suggestions and auto-answer are paused: today's 0.5 hours are used up.", "free"));
-    tick().await;
-    let errors = h.errors();
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].text.matches("paused").count(), 1);
 }
 
 #[tokio::test]

@@ -11,8 +11,6 @@ export type LanguageCode = "en" | "ar" | "bg" | "zh" | "hr" | "cs" | "da" | "nl"
 export interface Language {
   code: LanguageCode
   name: string
-  /** Deepgram `language` parameter (cloud transcription). */
-  deepgram: string
   /** Nemotron 3.5 locale (on-device transcription). All 32 production locales are covered by these 28 languages. */
   asr: string
   /** Instruction appended to LLM prompts. */
@@ -21,34 +19,34 @@ export interface Language {
 
 /** English first, then alphabetical. */
 export const LANGUAGES: Language[] = [
-  { code: "en", name: "English", deepgram: "en", asr: "en-US", instruction: "Respond in English." },
-  { code: "ar", name: "Arabic (العربية)", deepgram: "ar", asr: "ar-AR", instruction: "Respond in Arabic (العربية)." },
-  { code: "bg", name: "Bulgarian (Български)", deepgram: "bg", asr: "bg-BG", instruction: "Respond in Bulgarian (Български)." },
-  { code: "zh", name: "Chinese (中文)", deepgram: "zh", asr: "zh-CN", instruction: "Respond in Chinese (中文)." },
-  { code: "hr", name: "Croatian (Hrvatski)", deepgram: "hr", asr: "hr-HR", instruction: "Respond in Croatian (Hrvatski)." },
-  { code: "cs", name: "Czech (Čeština)", deepgram: "cs", asr: "cs-CZ", instruction: "Respond in Czech (Čeština)." },
-  { code: "da", name: "Danish (Dansk)", deepgram: "da", asr: "da-DK", instruction: "Respond in Danish (Dansk)." },
-  { code: "nl", name: "Dutch (Nederlands)", deepgram: "nl", asr: "nl-NL", instruction: "Respond in Dutch (Nederlands)." },
-  { code: "et", name: "Estonian (Eesti)", deepgram: "et", asr: "et-EE", instruction: "Respond in Estonian (Eesti)." },
-  { code: "fi", name: "Finnish (Suomi)", deepgram: "fi", asr: "fi-FI", instruction: "Respond in Finnish (Suomi)." },
-  { code: "fr", name: "French (Français)", deepgram: "fr", asr: "fr-FR", instruction: "Respond in French (Français)." },
-  { code: "de", name: "German (Deutsch)", deepgram: "de", asr: "de-DE", instruction: "Respond in German (Deutsch)." },
-  { code: "hi", name: "Hindi (हिन्दी)", deepgram: "hi", asr: "hi-IN", instruction: "Respond in Hindi (हिन्दी)." },
-  { code: "hu", name: "Hungarian (Magyar)", deepgram: "hu", asr: "hu-HU", instruction: "Respond in Hungarian (Magyar)." },
-  { code: "it", name: "Italian (Italiano)", deepgram: "it", asr: "it-IT", instruction: "Respond in Italian (Italiano)." },
-  { code: "ja", name: "Japanese (日本語)", deepgram: "ja", asr: "ja-JP", instruction: "Respond in Japanese (日本語)." },
-  { code: "ko", name: "Korean (한국어)", deepgram: "ko", asr: "ko-KR", instruction: "Respond in Korean (한국어)." },
-  { code: "no", name: "Norwegian (Norsk)", deepgram: "no", asr: "nb-NO", instruction: "Respond in Norwegian Bokmål (Norsk)." },
-  { code: "pl", name: "Polish (Polski)", deepgram: "pl", asr: "pl-PL", instruction: "Respond in Polish (Polski)." },
-  { code: "pt", name: "Portuguese (Português)", deepgram: "pt", asr: "pt-BR", instruction: "Respond in Portuguese (Português)." },
-  { code: "ro", name: "Romanian (Română)", deepgram: "ro", asr: "ro-RO", instruction: "Respond in Romanian (Română)." },
-  { code: "ru", name: "Russian (Русский)", deepgram: "ru", asr: "ru-RU", instruction: "Respond in Russian (Русский язык)." },
-  { code: "sk", name: "Slovak (Slovenčina)", deepgram: "sk", asr: "sk-SK", instruction: "Respond in Slovak (Slovenčina)." },
-  { code: "es", name: "Spanish (Español)", deepgram: "es", asr: "es-US", instruction: "Respond in Spanish (Español)." },
-  { code: "sv", name: "Swedish (Svenska)", deepgram: "sv", asr: "sv-SE", instruction: "Respond in Swedish (Svenska)." },
-  { code: "tr", name: "Turkish (Türkçe)", deepgram: "tr", asr: "tr-TR", instruction: "Respond in Turkish (Türkçe)." },
-  { code: "uk", name: "Ukrainian (Українська)", deepgram: "uk", asr: "uk-UA", instruction: "Respond in Ukrainian (Українська)." },
-  { code: "vi", name: "Vietnamese (Tiếng Việt)", deepgram: "vi", asr: "vi-VN", instruction: "Respond in Vietnamese (Tiếng Việt)." }
+  { code: "en", name: "English", asr: "en-US", instruction: "Respond in English." },
+  { code: "ar", name: "Arabic (العربية)", asr: "ar-AR", instruction: "Respond in Arabic (العربية)." },
+  { code: "bg", name: "Bulgarian (Български)", asr: "bg-BG", instruction: "Respond in Bulgarian (Български)." },
+  { code: "zh", name: "Chinese (中文)", asr: "zh-CN", instruction: "Respond in Chinese (中文)." },
+  { code: "hr", name: "Croatian (Hrvatski)", asr: "hr-HR", instruction: "Respond in Croatian (Hrvatski)." },
+  { code: "cs", name: "Czech (Čeština)", asr: "cs-CZ", instruction: "Respond in Czech (Čeština)." },
+  { code: "da", name: "Danish (Dansk)", asr: "da-DK", instruction: "Respond in Danish (Dansk)." },
+  { code: "nl", name: "Dutch (Nederlands)", asr: "nl-NL", instruction: "Respond in Dutch (Nederlands)." },
+  { code: "et", name: "Estonian (Eesti)", asr: "et-EE", instruction: "Respond in Estonian (Eesti)." },
+  { code: "fi", name: "Finnish (Suomi)", asr: "fi-FI", instruction: "Respond in Finnish (Suomi)." },
+  { code: "fr", name: "French (Français)", asr: "fr-FR", instruction: "Respond in French (Français)." },
+  { code: "de", name: "German (Deutsch)", asr: "de-DE", instruction: "Respond in German (Deutsch)." },
+  { code: "hi", name: "Hindi (हिन्दी)", asr: "hi-IN", instruction: "Respond in Hindi (हिन्दी)." },
+  { code: "hu", name: "Hungarian (Magyar)", asr: "hu-HU", instruction: "Respond in Hungarian (Magyar)." },
+  { code: "it", name: "Italian (Italiano)", asr: "it-IT", instruction: "Respond in Italian (Italiano)." },
+  { code: "ja", name: "Japanese (日本語)", asr: "ja-JP", instruction: "Respond in Japanese (日本語)." },
+  { code: "ko", name: "Korean (한국어)", asr: "ko-KR", instruction: "Respond in Korean (한국어)." },
+  { code: "no", name: "Norwegian (Norsk)", asr: "nb-NO", instruction: "Respond in Norwegian Bokmål (Norsk)." },
+  { code: "pl", name: "Polish (Polski)", asr: "pl-PL", instruction: "Respond in Polish (Polski)." },
+  { code: "pt", name: "Portuguese (Português)", asr: "pt-BR", instruction: "Respond in Portuguese (Português)." },
+  { code: "ro", name: "Romanian (Română)", asr: "ro-RO", instruction: "Respond in Romanian (Română)." },
+  { code: "ru", name: "Russian (Русский)", asr: "ru-RU", instruction: "Respond in Russian (Русский язык)." },
+  { code: "sk", name: "Slovak (Slovenčina)", asr: "sk-SK", instruction: "Respond in Slovak (Slovenčina)." },
+  { code: "es", name: "Spanish (Español)", asr: "es-US", instruction: "Respond in Spanish (Español)." },
+  { code: "sv", name: "Swedish (Svenska)", asr: "sv-SE", instruction: "Respond in Swedish (Svenska)." },
+  { code: "tr", name: "Turkish (Türkçe)", asr: "tr-TR", instruction: "Respond in Turkish (Türkçe)." },
+  { code: "uk", name: "Ukrainian (Українська)", asr: "uk-UA", instruction: "Respond in Ukrainian (Українська)." },
+  { code: "vi", name: "Vietnamese (Tiếng Việt)", asr: "vi-VN", instruction: "Respond in Vietnamese (Tiếng Việt)." }
 ]
 
 export function getLanguage(code: string): Language {
@@ -65,14 +63,6 @@ export const AUDIO_SOURCE_LABELS: Record<AudioSource, string> = {
   both: "Microphone + system audio",
   system: "System audio only",
   microphone: "Microphone only"
-}
-
-/** Where speech is turned into text: on this computer (NVIDIA Nemotron) or in the cloud (Deepgram). */
-export type TranscriptionEngine = "local" | "cloud"
-
-export const TRANSCRIPTION_ENGINE_LABELS: Record<TranscriptionEngine, string> = {
-  local: "On this computer (private, free)",
-  cloud: "Cloud (Unlimited plan)"
 }
 
 export type AutoAnswerMode = "off" | "questions" | "always"
@@ -118,7 +108,6 @@ export type ShortcutAction =
   | "listen"
   | "chat"
   | "screenshot"
-  | "dashboard"
   | "moveLeft"
   | "moveRight"
   | "moveUp"
@@ -137,7 +126,6 @@ export const DEFAULT_SHORTCUTS: Shortcuts = {
   listen: "CommandOrControl+L",
   chat: "CommandOrControl+Shift+C",
   screenshot: "CommandOrControl+Enter",
-  dashboard: "CommandOrControl+D",
   moveLeft: "CommandOrControl+Left",
   moveRight: "CommandOrControl+Right",
   moveUp: "CommandOrControl+Up",
@@ -151,7 +139,6 @@ export const LEGACY_DEFAULT_SHORTCUTS: Shortcuts = {
   listen: "CommandOrControl+Alt+L",
   chat: "CommandOrControl+Alt+C",
   screenshot: "CommandOrControl+Alt+Enter",
-  dashboard: "CommandOrControl+Alt+D",
   moveLeft: "CommandOrControl+Alt+Left",
   moveRight: "CommandOrControl+Alt+Right",
   moveUp: "CommandOrControl+Alt+Up",
@@ -169,7 +156,6 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   listen: "Start / pause / resume listening",
   chat: "Toggle chat",
   screenshot: "Analyze the screen in chat",
-  dashboard: "Open the web dashboard",
   moveLeft: "Move toolbar left",
   moveRight: "Move toolbar right",
   moveUp: "Move toolbar up",
@@ -177,31 +163,23 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
 }
 
 export interface Settings {
-  /** Random id created on first run; identifies this install to the relay for quotas. */
+  /** Random id created on first run; identifies this install. */
   deviceId: string
   outputLanguage: LanguageCode
   audioLanguage: LanguageCode
   audioSource: AudioSource
-  transcriptionEngine: TranscriptionEngine
   /** Input device id for "microphone"; empty = system default. */
   audioDeviceId: string
   autoAnswer: AutoAnswerMode
   answerLength: AnswerLength
   /** Show suggested questions on the left of the panel while listening. */
   suggestions: boolean
-  /**
-   * Nothing from a meeting leaves this computer: transcription runs here, no report is made and meetings don't sync
-   * to the account (only the .txt in Documents/Meetingly). Answers the user asks for still go to the AI. Not synced.
-   */
-  keepMeetingsLocal: boolean
   stealth: boolean
   autoLaunch: boolean
   prompts: Prompt[]
   activePromptId: string | null
   shortcuts: Shortcuts
-  /** Linked account for sync; null when the app runs standalone. */
-  cloud: import("./cloud").CloudAccount | null
-  /** The user's own OpenAI-compatible endpoint; when set, AI requests go there instead of the relay. Never synced. */
+  /** The user's own OpenAI-compatible endpoint; AI answers need it. */
   ownKey: OwnKey | null
 }
 
@@ -299,20 +277,17 @@ export const DEFAULT_SETTINGS: Settings = {
   outputLanguage: "en",
   audioLanguage: "en",
   audioSource: "both",
-  transcriptionEngine: "local",
   audioDeviceId: "",
-  // Off until the user turns it on; it needs Pro or Unlimited, or the user's own key (autoAnswerAllowed).
+  // Off until the user turns it on; it needs an API key.
   autoAnswer: "off",
   answerLength: "auto",
   // Off until turned on (the button left of the panel's close button), so a session can be a plain transcript.
   suggestions: false,
-  keepMeetingsLocal: false,
   stealth: true,
   autoLaunch: false,
   prompts: [DEFAULT_PROMPT],
   activePromptId: DEFAULT_PROMPT.id,
   shortcuts: DEFAULT_SHORTCUTS,
-  cloud: null,
   ownKey: null
 }
 
@@ -463,46 +438,6 @@ export interface Meeting {
   localOnly?: boolean
   createdAt: number
   updatedAt: number
-}
-
-/** Plans the relay knows. "guest" is the allowance for builds from before accounts. */
-export type PlanName = "guest" | "free" | "lite" | "pro" | "unlimited"
-
-export interface PlanUsage {
-  answers: number
-  vision: number
-  listening: number
-  reports: number
-}
-
-/** The account's plan and today's usage, as the relay counts it. */
-export interface PlanState {
-  /**
-   * signed-out: no account linked (or its sign-in expired); offline: the relay could not be reached;
-   * own-key: answers go to the user's own endpoint, so the relay's plan doesn't apply.
-   */
-  status: "unknown" | "signed-out" | "ok" | "offline" | "own-key"
-  plan?: PlanName
-  used?: PlanUsage
-  limits?: PlanUsage
-  /** When today's counts reset (midnight UTC). */
-  resetAt?: string
-  /** "week" when the answer counts are this week's (Free, relay 2.5.0): they come back on Monday 00:00 UTC. */
-  answersPer?: "day" | "week"
-}
-
-/**
- * Hands-free answering is part of Lite, Pro and Unlimited. With the user's own key it always works (the relay isn't
- * involved); signed out, offline or not known yet, it doesn't. Free users press Answer instead.
- */
-export function autoAnswerAllowed(plan: PlanState): boolean {
-  return plan.status === "own-key" || (plan.status === "ok" && (plan.plan === "lite" || plan.plan === "pro" || plan.plan === "unlimited"))
-}
-
-/** What the updater is doing, for the toolbar: installing (the app restarts in a moment), or stuck. */
-export interface UpdateState {
-  status: "installing" | "needs-move"
-  version?: string
 }
 
 export interface WindowsState {

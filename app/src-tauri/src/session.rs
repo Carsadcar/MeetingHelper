@@ -3,10 +3,8 @@
 
 use crate::asr_model::{AsrModel, RefineModels};
 use crate::chat::{SessionView, Utterance};
-use crate::deepgram::DeepgramSocket;
 use crate::events::Events;
 use crate::i18n::{t, tv};
-use crate::llm::relay_identity;
 use crate::local_asr::LocalAsrSocket;
 use crate::meetings::{now_ms, Meeting, MeetingStore, Segment};
 use crate::reports::ReportGenerator;
@@ -22,17 +20,15 @@ const MAX_RECONNECTS: u32 = 5;
 /// An utterance is also closed when the speaker keeps talking this long without a pause.
 const UTTERANCE_MAX_MS: f64 = 20_000.0;
 
-pub type CreateSocket = Arc<dyn Fn(String, String, SocketSink) -> Arc<dyn TranscriptionSocket> + Send + Sync>;
+pub type CreateSocket = Arc<dyn Fn(String, SocketSink) -> Arc<dyn TranscriptionSocket> + Send + Sync>;
 
 pub struct SessionDeps {
     pub settings: Arc<SettingsStore>,
     pub meetings: Arc<MeetingStore>,
     pub reports: Option<Arc<ReportGenerator>>,
-    /// The on-device model; without it the session always uses the cloud.
+    /// The on-device speech model.
     pub asr_model: Option<Arc<AsrModel>>,
     pub refine: Option<Arc<RefineModels>>,
-    /// Whether the plan includes cloud transcription (Unlimited); otherwise the setting is ignored.
-    pub cloud_transcription: Arc<dyn Fn() -> bool + Send + Sync>,
     pub on_finished: Option<Arc<dyn Fn(&Meeting) + Send + Sync>>,
     pub on_discarded: Option<Arc<dyn Fn() + Send + Sync>>,
     /// Injectable for tests.
@@ -87,18 +83,6 @@ pub fn format_transcript(segments: &[Segment]) -> String {
         }
     }
     lines.join("\n")
-}
-
-/// Stereo PCM16 (interleaved) to mono by averaging, for engines that take one stream (Deepgram).
-pub fn downmix(stereo: &[u8]) -> Vec<u8> {
-    stereo
-        .chunks_exact(4)
-        .flat_map(|f| {
-            let l = i16::from_le_bytes([f[0], f[1]]) as i32;
-            let r = i16::from_le_bytes([f[2], f[3]]) as i32;
-            (((l + r) >> 1) as i16).to_le_bytes()
-        })
-        .collect()
 }
 
 pub fn title_from_transcript(text: &str) -> String {
@@ -225,11 +209,7 @@ impl RecordingSession {
             st.socket.clone()
         };
         if let Some(s) = socket {
-            if s.stereo() {
-                s.send_audio(pcm16);
-            } else {
-                s.send_audio(&downmix(pcm16));
-            }
+            s.send_audio(pcm16);
         }
     }
 
@@ -246,25 +226,22 @@ impl RecordingSession {
         self.teardown();
         self.set_status("idle", None);
         let meeting = meeting?;
-        // Kept on this computer: no report (it would send the transcript to the AI) and never synced.
-        let local = self.deps.settings.get().keep_meetings_local;
+        // The report goes to the AI on the user's key; without one there is none.
+        let reports = self.deps.reports.clone().filter(|_| self.deps.settings.get().own_key.is_some());
         let mut saved = meeting;
-        if local {
-            saved.status = "completed".into();
-            saved.local_only = Some(true);
+        if reports.is_some() {
+            saved.status = "processing".into();
         }
         self.deps.meetings.save(saved.clone(), false);
         if let Some(f) = &self.deps.on_finished {
             f(&saved);
         }
-        // The report runs in the background; the meeting syncs to the dashboard when it's done.
-        if !local {
-            if let Some(reports) = self.deps.reports.clone() {
-                let id = saved.id.clone();
-                tokio::spawn(async move {
-                    reports.generate(&id).await;
-                });
-            }
+        // In the background, after the text file is written: the report is added to it.
+        if let Some(reports) = reports {
+            let id = saved.id.clone();
+            tokio::spawn(async move {
+                reports.generate(&id).await;
+            });
         }
         Some(saved)
     }
@@ -302,7 +279,7 @@ impl RecordingSession {
             if st.status != "recording" && st.status != "paused" {
                 return;
             }
-            if st.opening || st.reconnect_pending || self.engine_choice().2 == st.engine_key {
+            if st.opening || st.reconnect_pending || self.engine_choice().1 == st.engine_key {
                 return;
             }
         }
@@ -344,28 +321,22 @@ impl RecordingSession {
             full_transcript_text: format_transcript(&segments),
             transcript: segments,
             language: self.deps.settings.get().audio_language,
-            status: "processing".into(),
+            status: "completed".into(),
             created_at: end,
             updated_at: end,
             ..Default::default()
         })
     }
 
-    /// The engine and meeting language the settings ask for now: (asr locale or deepgram code, local, key).
-    fn engine_choice(&self) -> (String, bool, String) {
-        let s = self.deps.settings.get();
-        let language = crate::shared::language(&s.audio_language);
-        // Cloud transcription is part of Unlimited; on any other plan (or with only an own key) it stays here.
-        let cloud_allowed = (self.deps.cloud_transcription)() && !(s.own_key.is_some() && s.cloud.is_none());
-        let local = self.deps.asr_model.is_some() && (s.transcription_engine == "local" || !cloud_allowed || s.keep_meetings_local);
-        let key = format!("{}:{}", language.code, if local { "local" } else { "cloud" });
-        (if local { language.asr.clone() } else { language.deepgram.clone() }, local, key)
+    /// The speech model's locale for the meeting language set now, and that language's code.
+    fn engine_choice(&self) -> (String, String) {
+        let language = crate::shared::language(&self.deps.settings.get().audio_language);
+        (language.asr.clone(), language.code.clone())
     }
 
     async fn open_socket(&self) -> Result<(), String> {
         let Some(me) = self.arc() else { return Err("gone".into()) };
-        let (language, local, key) = self.engine_choice();
-        let code = crate::shared::language(&self.deps.settings.get().audio_language).code.clone();
+        let (language, code) = self.engine_choice();
         let generation = {
             let mut st = self.state.lock().unwrap();
             if let Some(old) = st.socket.take() {
@@ -381,14 +352,13 @@ impl RecordingSession {
             }
         });
         let socket: Arc<dyn TranscriptionSocket> = match &self.deps.create_socket {
-            Some(create) => create(self.deps.settings.device_id(), language, sink),
-            None if local => Arc::new(LocalAsrSocket::new(language, self.deps.asr_model.clone().unwrap(), self.deps.refine.as_ref().and_then(|r| r.for_language(&code)), sink)),
-            None => Arc::new(DeepgramSocket::new(self.deps.settings.device_id(), language, relay_identity(&self.deps.settings), sink)),
+            Some(create) => create(language, sink),
+            None => Arc::new(LocalAsrSocket::new(language, self.deps.asr_model.clone().ok_or("no speech model")?, self.deps.refine.as_ref().and_then(|r| r.for_language(&code)), sink)),
         };
         {
             let mut st = self.state.lock().unwrap();
             st.socket = Some(socket.clone());
-            st.engine_key = key;
+            st.engine_key = code;
             st.opening = true;
         }
         let result = socket.connect().await;
@@ -553,9 +523,6 @@ mod tests {
         fn is_open(&self) -> bool {
             self.open.load(Ordering::SeqCst)
         }
-        fn stereo(&self) -> bool {
-            true
-        }
         async fn connect(&self) -> Result<(), String> {
             self.open.store(true, Ordering::SeqCst);
             Ok(())
@@ -580,10 +547,9 @@ mod tests {
             reports: None,
             asr_model: None,
             refine: None,
-            cloud_transcription: Arc::new(|| true),
             on_finished: None,
             on_discarded: None,
-            create_socket: Some(Arc::new(move |_d, _l, sink| {
+            create_socket: Some(Arc::new(move |_language, sink| {
                 let s = Arc::new(FakeSocket { sink, open: AtomicBool::new(false), audio: Mutex::new(0) });
                 *l.lock().unwrap() = Some(s.clone());
                 s as Arc<dyn TranscriptionSocket>
@@ -634,9 +600,8 @@ mod tests {
     }
 
     #[test]
-    fn titles_and_downmix() {
+    fn titles() {
         assert_eq!(title_from_transcript("Hi. Let's talk about the roadmap for Q3"), "Let's talk about the roadmap for Q3".chars().take(0).collect::<String>() + "Hi. Let's talk about the roadmap for Q3");
         assert_eq!(title_from_transcript("Weekly sync with the data team. Then more"), "Weekly sync with the data team");
-        assert_eq!(downmix(&[0x10, 0x00, 0x30, 0x00]), vec![0x20, 0x00]);
     }
 }

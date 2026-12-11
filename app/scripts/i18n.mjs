@@ -3,8 +3,7 @@
 //   node scripts/i18n.mjs extract   -> shared/i18n/locales/en.json (the English source list)
 //   node scripts/i18n.mjs build     -> shared/i18n/catalogs.ts from locales/<code>.json
 //
-// Translating en.json into each language is a separate step that needs the AI gateway key:
-// scripts/i18n_translate.py (run on the server, see its docstring). This script only reads and writes files.
+// This script only reads and writes files; translating en.json into each language is a separate step.
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -12,7 +11,7 @@ import { fileURLToPath } from "node:url"
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const dir = path.join(root, "shared", "i18n", "locales")
 // The Rust app (src-tauri/src) shows its own notices and errors through the same catalogs: t("…") and tv("…", …).
-const SOURCES = ["src", "electron", "shared", "src-tauri/src"]
+const SOURCES = ["src", "shared", "src-tauri/src"]
 
 function files(d) {
   return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {

@@ -17,8 +17,8 @@ pub struct ModelSpec {
 }
 
 impl ModelSpec {
-    fn urls(&self) -> [String; 2] {
-        [format!("https://meetinglyai.com/download/models/{}", self.file), format!("https://huggingface.co/handy-computer/{}/resolve/main/{}", self.repo, self.file)]
+    fn url(&self) -> String {
+        format!("https://huggingface.co/handy-computer/{}/resolve/main/{}", self.repo, self.file)
     }
 }
 
@@ -105,17 +105,14 @@ impl AsrModel {
             return Ok(self.path()); // another caller finished it meanwhile
         }
         std::fs::create_dir_all(&self.dir).map_err(|e| e.to_string())?;
-        let mut last = String::new();
-        for url in self.spec.urls() {
-            match self.fetch_from(&url).await {
-                Ok(()) => return Ok(self.path()),
-                Err(e) => {
-                    crate::warn!("asr-model", "download failed from {url} - {e}");
-                    last = e;
-                }
+        let url = self.spec.url();
+        match self.fetch_from(&url).await {
+            Ok(()) => Ok(self.path()),
+            Err(e) => {
+                crate::warn!("asr-model", "download failed from {url} - {e}");
+                Err(tv("Could not download the speech model: {error}", &[("error", e)]))
             }
         }
-        Err(tv("Could not download the speech model: {error}", &[("error", last)]))
     }
 
     async fn fetch_from(&self, url: &str) -> Result<(), String> {

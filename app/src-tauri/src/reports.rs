@@ -3,12 +3,11 @@
 use crate::llm::{Chat, Message, Task};
 use crate::meetings::{now_ms, Meeting, MeetingStore};
 use crate::settings::SettingsStore;
+use crate::transcript_files::transcript_text;
 use regex::Regex;
 use serde_json::{json, Value};
+use std::path::PathBuf;
 use std::sync::{Arc, LazyLock};
-
-/// Relay refusals that mean "no report on this plan today", not a failure: saved without a report.
-const REPORT_LIMIT_CODES: [&str; 3] = ["reports_limit", "daily_limit", "account_required"];
 
 const SECTIONS: [(&str, &str); 8] = [
     ("title", "TITLE"),
@@ -25,6 +24,8 @@ pub struct ReportGenerator {
     llm: Arc<dyn Chat>,
     meetings: Arc<MeetingStore>,
     settings: Arc<SettingsStore>,
+    /// Where the meetings' text files are: the report is written into this meeting's file.
+    transcripts: PathBuf,
 }
 
 fn format_local_time(ms: f64) -> String {
@@ -80,8 +81,8 @@ pub fn parse_report(text: &str, language: &str) -> Value {
 }
 
 impl ReportGenerator {
-    pub fn new(llm: Arc<dyn Chat>, meetings: Arc<MeetingStore>, settings: Arc<SettingsStore>) -> Arc<ReportGenerator> {
-        Arc::new(ReportGenerator { llm, meetings, settings })
+    pub fn new(llm: Arc<dyn Chat>, meetings: Arc<MeetingStore>, settings: Arc<SettingsStore>, transcripts: PathBuf) -> Arc<ReportGenerator> {
+        Arc::new(ReportGenerator { llm, meetings, settings, transcripts })
     }
 
     /// Meetings stuck on "processing" from a previous run (crash, quit mid-report): retried once at startup.
@@ -119,7 +120,9 @@ impl ReportGenerator {
             Ok(res) => {
                 let summary = parse_report(&res.text, &language);
                 let title = summary["title"].as_str().unwrap_or("").to_string();
-                // Written onto the stored copy, never an old snapshot (sync may have changed it meanwhile).
+                // The file written when the session finished, found by its content: no other file is touched.
+                let written = transcript_text(&meeting);
+                let file = std::fs::read_dir(&self.transcripts).ok().into_iter().flatten().flatten().map(|e| e.path()).find(|p| std::fs::read_to_string(p).map_or(false, |text| text == written));
                 self.meetings.update(meeting_id, false, |m| {
                     if !title.is_empty() {
                         m.title = title;
@@ -127,14 +130,11 @@ impl ReportGenerator {
                     m.status = "completed".into();
                     m.summary = Some(summary);
                 });
-            }
-            Err(err) if REPORT_LIMIT_CODES.contains(&err.code()) => {
-                // The plan's reports for today are used up: the meeting and transcript are saved without a report.
-                crate::info!("reports", "no report: {}", err.code());
-                self.meetings.update(meeting_id, false, |m| {
-                    m.status = "completed".into();
-                    m.summary = None;
-                });
+                if let (Some(file), Some(done)) = (file, self.meetings.get(meeting_id)) {
+                    if let Err(e) = std::fs::write(&file, transcript_text(&done)) {
+                        crate::warn!("reports", "could not add the report to the transcript file: {e}");
+                    }
+                }
             }
             Err(err) => {
                 crate::error!("reports", "generation failed: {}", err.message);
@@ -148,6 +148,46 @@ impl ReportGenerator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Reply;
+
+    #[async_trait::async_trait]
+    impl Chat for Reply {
+        async fn chat(&self, _m: Vec<Message>, _c: Option<crate::llm::OnChunk>, _t: Task, _x: Option<tokio_util::sync::CancellationToken>) -> Result<crate::llm::LlmResult, crate::llm::LlmError> {
+            Ok(crate::llm::LlmResult { text: "**TITLE:**
+Hiring
+
+**OVERVIEW:**
+We met.
+
+**DECISIONS:**
+- Hire".into(), tokens: 0 })
+        }
+        async fn vision(&self, _b: &str, _p: &str, _s: Option<&str>) -> Result<crate::llm::LlmResult, crate::llm::LlmError> {
+            unreachable!()
+        }
+        fn language_instruction(&self, _code: Option<&str>) -> String {
+            String::new()
+        }
+    }
+
+    #[tokio::test]
+    async fn the_report_goes_into_the_meetings_own_text_file_only() {
+        let dir = std::env::temp_dir().join(format!("meetingly-report-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let settings = Arc::new(SettingsStore::new(dir.join("settings.json"), crate::settings::Meta { version: "1".into(), platform: "win32".into(), locale: "en".into() }));
+        let meetings = Arc::new(MeetingStore::new(dir.join("meetings.json")));
+        let m = Meeting { id: "m".into(), title: "Call".into(), full_transcript_text: "Them: hello".into(), status: "processing".into(), ..Default::default() };
+        meetings.save(m.clone(), false);
+        let file = crate::transcript_files::write_transcript_file(&dir, &m, None).unwrap();
+        std::fs::write(dir.join("other.txt"), "mine").unwrap();
+        ReportGenerator::new(Arc::new(Reply), meetings.clone(), settings, dir.clone()).generate("m").await;
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("We met.") && text.contains("- Hire") && text.contains("Them: hello"), "{text}");
+        assert_eq!(std::fs::read_to_string(dir.join("other.txt")).unwrap(), "mine");
+        assert_eq!(meetings.get("m").unwrap().status, "completed");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn parses_sections_bullets_and_tolerates_markdown() {

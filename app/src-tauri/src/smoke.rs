@@ -96,13 +96,11 @@ pub fn start(app: Arc<App>) {
             None => report["listen"] = json!("skipped (no IGPT_SMOKE_WAV)"),
         }
 
-        // One AI request through the relay (signed out: the relay's own answer, worded for the user).
+        // One AI request with the profile's own key (without one: the "add your key" error).
         let t0 = Instant::now();
         app.chat.clone().send("Reply with the word OK.".into(), None).await;
         let last = app.chat.history().last().cloned();
         report["chat"] = json!({ "ms": t0.elapsed().as_millis() as u64, "kind": last.as_ref().map(|m| m.kind.clone()), "text": last.map(|m| m.text.chars().take(160).collect::<String>()) });
-        report["plan"] = app.plan.state();
-        report["cloud"] = app.cloud.state();
 
         let t0 = Instant::now();
         report["screenshot"] = match tokio::task::spawn_blocking(crate::screen_capture::capture_screen).await {

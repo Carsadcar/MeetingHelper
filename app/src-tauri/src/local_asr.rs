@@ -262,9 +262,6 @@ impl TranscriptionSocket for Arc<LocalAsrSocket> {
         self.ready.load(Ordering::SeqCst)
     }
 
-    fn stereo(&self) -> bool {
-        true
-    }
 
     async fn connect(&self) -> Result<(), String> {
         let sink = self.sink.clone();

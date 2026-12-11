@@ -3,7 +3,7 @@
 
 use crate::i18n::{t, tv};
 use crate::llm::LlmError;
-use crate::settings::{Origin, SettingsStore};
+use crate::settings::SettingsStore;
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -27,7 +27,7 @@ pub fn reasoning_for(model: &str) -> Option<&'static str> {
     RE.is_match(name).then_some("low")
 }
 
-/// A provider error in words a person can act on; marked so the relay's wording is never applied to it.
+/// A provider error in words a person can act on.
 pub fn describe_own_key_error(status: Option<u16>, raw: &str, base_url: &str, model: &str) -> LlmError {
     let host = host_of(base_url);
     let detail: String = raw.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
@@ -38,7 +38,7 @@ pub fn describe_own_key_error(status: Option<u16>, raw: &str, base_url: &str, mo
         Some(s) => tv("{host} answered with an error ({status}): {detail}", &[("host", host), ("status", s.to_string()), ("detail", detail)]),
         None => tv("Cannot reach {host}: {detail}", &[("host", host), ("detail", detail)]),
     };
-    LlmError { status, message, own_key: true, ..Default::default() }
+    LlmError { status, message, ..Default::default() }
 }
 
 #[derive(Deserialize)]
@@ -124,12 +124,12 @@ impl OwnKeyService {
             let detail = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["error"]["message"].as_str().map(String::from)).unwrap_or(text);
             return Err(describe_own_key_error(Some(status), &detail, &base_url, &model).message);
         }
-        self.settings.update(&json!({ "ownKey": { "baseUrl": base_url, "model": model, "key": stored } }), Origin::Local);
+        self.settings.update(&json!({ "ownKey": { "baseUrl": base_url, "model": model, "key": stored } }));
         Ok(())
     }
 
     pub fn clear(&self) {
-        self.settings.update(&json!({ "ownKey": null }), Origin::Local);
+        self.settings.update(&json!({ "ownKey": null }));
     }
 }
 
@@ -154,6 +154,5 @@ mod tests {
     fn provider_errors_in_plain_words() {
         let e = describe_own_key_error(Some(404), "nope", "https://openrouter.ai/api/v1", "x/y");
         assert_eq!(e.message, "openrouter.ai answered 404: check the API address and the model name (x/y).");
-        assert!(e.own_key);
     }
 }

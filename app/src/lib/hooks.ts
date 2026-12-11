@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { EventChannel, EventMap } from "@shared/ipc"
-import type { CloudState } from "@shared/cloud"
-import type { PlanState, SessionState, SettingsView, SuggestionsState, WindowsState } from "@shared/types"
+import type { SessionState, SettingsView, SuggestionsState, WindowsState } from "@shared/types"
 import { api } from "./api"
 
 /** Subscribe to a main-process event for the lifetime of the component. */
@@ -18,8 +17,8 @@ export function useSettings(): [SettingsView | null, (patch: Partial<SettingsVie
   }, [])
   useEvent("settings:changed", setSettings)
   const update = useCallback(async (patch: Partial<SettingsView>) => {
-    const { version, platform, shortcutConflicts, cloud, ownKey, ...rest } = patch
-    void version, platform, shortcutConflicts, cloud, ownKey
+    const { version, platform, shortcutConflicts, ownKey, ...rest } = patch
+    void version, platform, shortcutConflicts, ownKey
     setSettings(await api.invoke("settings:update", rest))
   }, [])
   return [settings, update]
@@ -80,24 +79,6 @@ export function useFitWindow<T extends HTMLElement>(extra = { width: 0, height: 
     }
   }, [extra.width, extra.height])
   return ref
-}
-
-export function usePlanState(): PlanState {
-  const [state, setState] = useState<PlanState>({ status: "unknown" })
-  useEffect(() => {
-    void api.invoke("plan:state").then(setState)
-  }, [])
-  useEvent("plan:state", setState)
-  return state
-}
-
-export function useCloudState(): CloudState {
-  const [state, setState] = useState<CloudState>({ status: "off" })
-  useEffect(() => {
-    void api.invoke("cloud:state").then(setState)
-  }, [])
-  useEvent("cloud:state", setState)
-  return state
 }
 
 /** mm:ss elapsed since `since`, ticking once a second. */

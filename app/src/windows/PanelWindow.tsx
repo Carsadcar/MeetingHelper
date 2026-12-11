@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react"
-import { Camera, Check, CircleHelp, Copy, Eraser, ExternalLink, FolderOpen, KeyRound, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
+import { Camera, Check, CircleHelp, Copy, Eraser, FolderOpen, KeyRound, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
 import {
   ANSWER_LENGTHS,
   AUDIO_SOURCE_LABELS,
   AUTO_ANSWER_LABELS,
-  autoAnswerAllowed,
   LANGUAGES,
   OWN_KEY_PRESETS,
   QUICK_ACTIONS,
@@ -18,7 +17,6 @@ import {
   type LanguageCode,
   type OwnKeyView,
   type PanelTab,
-  type PlanState,
   type QuickActionId,
   type SettingsView,
   type SuggestionsState
@@ -26,7 +24,7 @@ import {
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
 import { useAudioCapture, useLiveTranscript, type Interim, type TranscriptLine } from "@/lib/capture"
-import { useCloudState, useEvent, usePlanState, useSessionState, useSettings, useSuggestions } from "@/lib/hooks"
+import { useEvent, useSessionState, useSettings, useSuggestions } from "@/lib/hooks"
 import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/audio"
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
@@ -46,7 +44,6 @@ export function PanelWindow() {
   const capture = useAudioCapture(session)
   const transcript = useLiveTranscript(session)
   const suggestions = useSuggestions()
-  const plan = usePlanState()
 
   useEffect(() => {
     void api.invoke("windows:state").then((s) => setTab(s.panelTab))
@@ -64,9 +61,7 @@ export function PanelWindow() {
     setTab(next)
     void api.invoke("panel:set-tab", next)
   }
-  // Hands-free answering needs Pro or Unlimited (or the user's own key); Free answers with the Answer button.
-  const autoAllowed = autoAnswerAllowed(plan)
-  const handsFree = autoAllowed && settings ? settings.autoAnswer !== "off" : false
+  const handsFree = settings?.ownKey ? settings.autoAnswer !== "off" : false
   const rail = suggestionsVisible(settings, session.status)
   const dragToolbar = useDragToolbar()
 
@@ -94,16 +89,7 @@ export function PanelWindow() {
                 <PanelLeft className="h-3.5 w-3.5" />
               </Button>
             )}
-            {tab === "answers" && !autoAllowed ? (
-              <button
-                type="button"
-                onClick={() => void api.invoke(plan.status === "signed-out" ? "cloud:link-start" : "plan:upgrade").catch(() => {})}
-                title={t("Lite and Pro answer questions from the meeting automatically. On Free, press Answer when a question is heard.")}
-                className="h-6 rounded-full px-2 text-[11px] font-medium text-white/55 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                {t("Auto-answer")} <span className="ml-0.5 rounded bg-sky-500/20 px-1 text-[10px] text-sky-200">Lite</span>
-              </button>
-            ) : tab === "answers" ? (
+            {tab === "answers" ? (
               <button
                 type="button"
                 onClick={() => update({ autoAnswer: handsFree ? "off" : "questions" })}
@@ -126,19 +112,16 @@ export function PanelWindow() {
         {settings && settings.shortcutConflicts.length > 0 && (
           <div className="flex items-center gap-2 border-b border-amber-400/20 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200">
             <span className="min-w-0 flex-1 truncate">
-              {t("Another app already uses {keys}. Pick other keys on the web dashboard.", { keys: settings.shortcutConflicts.map((a) => shortcutLabel(settings.shortcuts[a])).join(", ") })}
+              {t("Another app already uses {keys}.", { keys: settings.shortcutConflicts.map((a) => shortcutLabel(settings.shortcuts[a])).join(", ") })}
             </span>
-            <button type="button" className="no-drag shrink-0 font-medium text-amber-100 hover:text-white" onClick={() => void api.invoke("cloud:open-web")}>
-              {t("Open")}
-            </button>
           </div>
         )}
         <div className="flex min-h-0 flex-1">
-          {rail && <Suggestions state={suggestions} plan={plan} onOff={() => void update({ suggestions: false })} />}
+          {rail && <Suggestions state={suggestions} onOff={() => void update({ suggestions: false })} />}
           <div className="flex min-w-0 flex-1 flex-col">
             {/* Both tabs stay mounted: a reply keeps streaming and scroll positions survive tab switches. */}
             <div className={cn("min-h-0 flex-1 flex-col", tab === "answers" ? "flex" : "hidden")}>
-              <Answers listening={session.status !== "idle"} handsFree={handsFree} autoAllowed={autoAllowed} plan={plan} />
+              <Answers listening={session.status !== "idle"} handsFree={handsFree} />
             </div>
             <div className={cn("min-h-0 flex-1 flex-col", tab === "transcript" ? "flex" : "hidden")}>
               <Transcript
@@ -155,7 +138,7 @@ export function PanelWindow() {
                 onSuggestions={(on) => void update({ suggestions: on })}
               />
             </div>
-            {tab === "settings" && settings && <SettingsTab settings={settings} update={update} plan={plan} autoAllowed={autoAllowed} />}
+            {tab === "settings" && settings && <SettingsTab settings={settings} update={update} />}
           </div>
         </div>
       </div>
@@ -222,7 +205,7 @@ const ACTION_ICONS: Record<QuickActionId, React.ReactNode> = {
 }
 
 /** Questions drawn from the conversation, then fixed quick actions; a click answers in the Answers tab. */
-function Suggestions({ state, plan, onOff }: { state: SuggestionsState; plan: PlanState; onOff: () => void }) {
+function Suggestions({ state, onOff }: { state: SuggestionsState; onOff: () => void }) {
   const [busy, setBusy] = useState(false)
   useEvent("chat:busy", setBusy)
   const use = (id: string) => void api.invoke("suggestions:use", id).catch(() => {})
@@ -252,11 +235,7 @@ function Suggestions({ state, plan, onOff }: { state: SuggestionsState; plan: Pl
       <div className="scroll min-h-0 flex-1 space-y-0.5 px-1 pb-1">
         {state.items.length === 0 ? (
           <p className="px-1.5 py-1 text-[11px] leading-snug text-white/35">
-            {plan.used && plan.limits && plan.used.listening >= plan.limits.listening
-              ? plan.plan === "unlimited"
-                ? t("Paused for today: the daily limit is used.")
-                : t("Paused for today: upgrade for more.")
-              : state.updating
+            {state.updating
                 ? t("Reading the conversation…")
                 : t("Questions show up here as the conversation goes.")}
           </p>
@@ -293,7 +272,7 @@ function Suggestions({ state, plan, onOff }: { state: SuggestionsState; plan: Pl
   )
 }
 
-function Answers({ listening, handsFree, autoAllowed, plan }: { listening: boolean; handsFree: boolean; autoAllowed: boolean; plan: PlanState }) {
+function Answers({ listening, handsFree }: { listening: boolean; handsFree: boolean }) {
   const [history, setHistory] = useState<ChatMessage[]>([])
   const [stream, setStream] = useState<ChatChunk | null>(null)
   const [busy, setBusy] = useState(false)
@@ -339,9 +318,7 @@ function Answers({ listening, handsFree, autoAllowed, plan }: { listening: boole
           <p className="px-4 py-6 text-center text-[11.5px] leading-relaxed text-white/45">
             {handsFree
               ? t("Ask anything, or press Listen: questions from the meeting are answered here.")
-              : autoAllowed
-                ? t("Ask anything. Auto-answer is off.")
-                : t("Ask anything, or press Listen and then Answer when a question is heard.")}
+              : t("Ask anything. Auto-answer is off.")}
           </p>
         )}
         {history.map((m) => <Message key={m.id} message={m} />)}
@@ -366,7 +343,7 @@ function Answers({ listening, handsFree, autoAllowed, plan }: { listening: boole
         </div>
       )}
 
-      <PlanBar plan={plan} />
+      <KeyBar />
 
       <form
         className="flex items-center gap-1 border-t border-white/10 p-1.5"
@@ -397,13 +374,8 @@ function Answers({ listening, handsFree, autoAllowed, plan }: { listening: boole
   )
 }
 
-/**
- * The account line under the answers. Signed out: sign up or sign in happens in the browser, which links
- * this computer (the code shown here must match the one on the page). Free: answers left this week; Lite and Pro: today.
- * Nothing on Unlimited. The own-key form opens from the tray menu ("Use your own API key…").
- */
-function PlanBar({ plan }: { plan: PlanState }) {
-  const cloud = useCloudState()
+/** The line under the answers: which key answers, or a way to add one. The form also opens from the tray menu. */
+function KeyBar() {
   const [settings] = useSettings()
   const [ownKeyForm, setOwnKeyForm] = useState(false)
   // Opened from the tray; the pending flag covers a panel that wasn't loaded yet when the tray asked.
@@ -415,22 +387,8 @@ function PlanBar({ plan }: { plan: PlanState }) {
     void api.invoke("ownkey:pending")
   })
   if (ownKeyForm) return <OwnKeyForm current={settings?.ownKey ?? null} onClose={() => setOwnKeyForm(false)} />
-  if (cloud.status === "linking" && cloud.code) {
-    return (
-      <div className="flex items-center gap-2 border-t border-white/10 bg-sky-500/10 px-2.5 py-1.5 text-[11.5px] text-sky-100">
-        <span className="min-w-0 flex-1 leading-snug">
-          {t("Confirm this code in your browser:")} <span className="selectable font-mono font-semibold tracking-[0.2em] text-white">{cloud.code}</span>
-        </span>
-        <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => void api.invoke("cloud:link-start").catch(() => {})}>
-          {t("Open the page again")}
-        </Button>
-        <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => void api.invoke("cloud:link-cancel")}>
-          {t("Cancel")}
-        </Button>
-      </div>
-    )
-  }
-  if (plan.status === "own-key" && settings?.ownKey) {
+  if (!settings) return null
+  if (settings.ownKey) {
     return (
       <div className="flex items-center gap-1.5 border-t border-white/10 px-2.5 py-1 text-[11px] text-white/45">
         <KeyRound className="h-3 w-3 shrink-0" />
@@ -446,38 +404,12 @@ function PlanBar({ plan }: { plan: PlanState }) {
       </div>
     )
   }
-  if (plan.status === "signed-out") {
-    return (
-      <div className="border-t border-white/10 bg-sky-500/10 px-2.5 py-1.5">
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 text-[11.5px] leading-snug text-sky-100">{t("Create a free account to get AI answers: 50 a week, no card.")}</span>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px] text-sky-100" onClick={() => void api.invoke("cloud:link-start").catch(() => {})}>
-            {t("Sign in")}
-          </Button>
-          <Button variant="primary" size="sm" className="h-6 px-2.5 text-[11px]" onClick={() => void api.invoke("cloud:link-start").catch(() => {})}>
-            {t("Sign up free")}
-          </Button>
-        </div>
-        {cloud.error && <p className="mt-1 text-[11px] text-amber-200">{cloud.error}</p>}
-      </div>
-    )
-  }
-  if (plan.status !== "ok" || plan.plan === "unlimited" || !plan.used || !plan.limits) return null
-  const left = Math.max(0, plan.limits.answers - plan.used.answers)
   return (
-    <div className="flex items-center gap-1.5 border-t border-white/10 px-2.5 py-1 text-[11px] text-white/45">
-      <span className={cn("min-w-0 flex-1 truncate", left === 0 && "text-amber-200")}>
-        {plan.answersPer === "week"
-          ? left === 0
-            ? t("No answers left this week. They come back on Monday (UTC).")
-            : t("{left} of {total} answers left this week", { left, total: plan.limits.answers })
-          : left === 0
-            ? t("No answers left today. They come back at midnight UTC.")
-            : t("{left} of {total} answers left today", { left, total: plan.limits.answers })}
-      </span>
-      <button type="button" className="font-medium text-sky-300 hover:text-sky-200" onClick={() => void api.invoke("plan:upgrade").catch(() => {})}>
-        {t("Upgrade")}
-      </button>
+    <div className="flex items-center gap-2 border-t border-white/10 bg-sky-500/10 px-2.5 py-1.5">
+      <span className="min-w-0 flex-1 text-[11.5px] leading-snug text-sky-100">{t("Add your own API key to get AI answers.")}</span>
+      <Button variant="primary" size="sm" className="h-6 px-2.5 text-[11px]" onClick={() => setOwnKeyForm(true)}>
+        {t("Use your own API key")}
+      </Button>
     </div>
   )
 }
@@ -497,7 +429,7 @@ function invokeError(err: unknown): string {
 }
 
 /**
- * Answers from your own OpenAI-compatible endpoint instead of Meetingly's server: no account, no limits.
+ * Answers from your own OpenAI-compatible endpoint.
  * The model list loads from the endpoint when it offers one; Save checks everything with one tiny request.
  */
 function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose: () => void }) {
@@ -743,16 +675,8 @@ function Transcript(props: {
 
 const PICK = "h-7 w-[190px] shrink-0 bg-black/30 px-2 py-0 text-[11.5px]"
 
-/**
- * What changes from one meeting to the next, without the browser and without an account. Instructions, shortcuts,
- * the plan and past meetings stay on the web dashboard. Changes here sync to the account like changes made there.
- */
-function SettingsTab({ settings, update, plan, autoAllowed }: {
-  settings: SettingsView
-  update: (patch: Partial<SettingsView>) => Promise<void>
-  plan: PlanState
-  autoAllowed: boolean
-}) {
+/** What changes from one meeting to the next. */
+function SettingsTab({ settings, update }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void> }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="scroll min-h-0 flex-1 divide-y divide-white/[0.06] px-2.5">
@@ -777,20 +701,9 @@ function SettingsTab({ settings, update, plan, autoAllowed }: {
           </SettingRow>
         )}
         <SettingRow label={t("Auto-answer")} hint={t("Answers questions heard in the meeting by itself.")}>
-          {autoAllowed ? (
             <Select value={settings.autoAnswer} onChange={(e) => void update({ autoAnswer: e.target.value as AutoAnswerMode })} className={PICK} aria-label={t("Auto-answer")}>
               {(Object.keys(AUTO_ANSWER_LABELS) as AutoAnswerMode[]).map((m) => <option key={m} value={m}>{t(AUTO_ANSWER_LABELS[m])}</option>)}
             </Select>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void api.invoke(plan.status === "signed-out" ? "cloud:link-start" : "plan:upgrade").catch(() => {})}
-              title={t("Lite and Pro answer questions from the meeting automatically. On Free, press Answer when a question is heard.")}
-              className="flex h-7 w-[190px] shrink-0 items-center gap-1.5 rounded-md border border-white/15 px-2 text-left text-[11.5px] text-white/55 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <span className="text-sky-300">{t("Get Lite")}</span>
-            </button>
-          )}
         </SettingRow>
         <SettingRow label={t("Answer length")}>
           <Select value={settings.answerLength} onChange={(e) => void update({ answerLength: e.target.value as AnswerLength })} className={PICK} aria-label={t("Answer length")}>
@@ -799,9 +712,6 @@ function SettingsTab({ settings, update, plan, autoAllowed }: {
         </SettingRow>
         <SettingRow label={t("Suggested questions")} hint={t("Off: just the transcript, nothing is sent to the AI for them.")}>
           <Toggle checked={settings.suggestions} onChange={(on) => void update({ suggestions: on })} label={t("Suggested questions")} />
-        </SettingRow>
-        <SettingRow label={t("Keep meetings on this computer")} hint={t("No meeting report and no sync to your account. Answers and suggested questions still use the AI.")}>
-          <Toggle checked={settings.keepMeetingsLocal} onChange={(on) => void update({ keepMeetingsLocal: on })} label={t("Keep meetings on this computer")} />
         </SettingRow>
         <SettingRow label={t("Stealth mode")} hint={t("Hidden from screen sharing, recordings and screenshots.")}>
           <Toggle checked={settings.stealth} onChange={(on) => void update({ stealth: on })} label={t("Stealth mode")} />
@@ -812,9 +722,6 @@ function SettingsTab({ settings, update, plan, autoAllowed }: {
           <FolderOpen className="h-3 w-3" /> {t("Saved transcripts")}
         </Button>
         <span className="min-w-0 flex-1 truncate text-center text-[10.5px] text-white/30" title={`Meetingly ${settings.version}`}>v{settings.version}</span>
-        <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => void api.invoke("cloud:open-web")} title={t("Instructions, shortcuts, plan and past meetings")}>
-          {t("More settings on the web")} <ExternalLink className="h-3 w-3" />
-        </Button>
       </div>
     </div>
   )
@@ -850,7 +757,7 @@ function MicPicker({ value, onChange, className }: { value: string; onChange: (i
   )
 }
 
-/** The other side on the left, you on the right; unlabelled (cloud) speakers on the left with their label. */
+/** The other side on the left, you on the right; unlabelled speakers on the left with their label. */
 function TurnView({ turn, live }: { turn: Turn; live?: boolean }) {
   const mine = turn.side === "you"
   return (

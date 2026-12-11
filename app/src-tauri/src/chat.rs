@@ -5,7 +5,7 @@
 
 use crate::events::Events;
 use crate::i18n::t;
-use crate::llm::{describe_relay_error, Chat, LlmError, Message, OnChunk, Task};
+use crate::llm::{Chat, LlmError, Message, OnChunk, Task};
 use crate::meetings::now_ms;
 use crate::settings::{Prompt, SettingsStore};
 use crate::shared::SHARED;
@@ -29,8 +29,6 @@ const FRAGMENT_JOIN_MS: f64 = 20_000.0;
 const FRAGMENT_MAX_PARTS: usize = 4;
 const FRAGMENT_MAX_CHARS: usize = 600;
 const PROBE_FAILURE_REPEAT_MS: f64 = 5.0 * 60_000.0;
-/// Relay refusals that stop every check until something changes: said at once.
-const PROBE_STOP_CODES: [&str; 6] = ["answers_limit", "week_answers_limit", "daily_limit", "listening_limit", "network_limit", "account_required"];
 const PROBE_FAILURES_BEFORE_NOTICE: u32 = 3;
 /// What the model replies, alone, when what it heard needs no answer.
 pub const SKIP_TOKEN: &str = "[no-answer]";
@@ -97,7 +95,7 @@ pub struct ChatDeps {
     pub session: Arc<dyn SessionView>,
     pub capture: CaptureFn,
     pub hide_for_capture: Option<HideFn>,
-    /// Whether hands-free answering is available now (Pro, Unlimited or the user's own key); always, when not given.
+    /// Whether hands-free answering is available now (an API key is set); always, when not given.
     pub can_auto_answer: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
@@ -233,10 +231,6 @@ pub fn build_messages(system: &str, history: &[ChatMessage], transcript: &str) -
     messages
 }
 
-fn error_text(err: &LlmError) -> String {
-    describe_relay_error(err)
-}
-
 impl ChatService {
     pub fn new(deps: ChatDeps) -> Arc<ChatService> {
         Arc::new(ChatService { deps, state: Mutex::new(State { parts: 1, ..Default::default() }), events: Events::default() })
@@ -345,7 +339,7 @@ impl ChatService {
             let shot = shot?;
             let p = prompt.map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).unwrap_or_else(|| SCREENSHOT_PROMPT.to_string());
             let system = self.system_prompt();
-            let res = self.deps.llm.vision(&shot.base64, &p, Some(&system)).await.map_err(|e| error_text(&e))?;
+            let res = self.deps.llm.vision(&shot.base64, &p, Some(&system)).await.map_err(|e| e.message.clone())?;
             let text = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
             self.push(None, "assistant", "screenshot", text);
             Ok(json!({ "text": res.text, "tokens": res.tokens, "dimensions": format!("{}x{}", shot.width, shot.height) }))
@@ -544,9 +538,9 @@ impl ChatService {
             }
             Err(err) => {
                 if local.lock().unwrap().1 {
-                    self.push(Some(id.clone()), "assistant", "error", error_text(&err));
+                    self.push(Some(id.clone()), "assistant", "error", err.message.clone());
                 } else {
-                    crate::warn!("auto-answer", "failed: {}", error_text(&err));
+                    crate::warn!("auto-answer", "failed: {}", err.message.clone());
                     if !superseded {
                         self.note_probe_failure(&err);
                     }
@@ -568,18 +562,13 @@ impl ChatService {
         out
     }
 
-    /// A hands-free check failed: at once for a limit or sign-in problem, after three in a row for server or network
-    /// trouble, never for "busy" / "slow down". Each reason once, again only if it still fails minutes later.
+    /// A hands-free check failed: said after three in a row. Each reason once, again only if it still fails minutes later.
     fn note_probe_failure(&self, err: &LlmError) {
-        let code = err.code().to_string();
-        if code == "busy" || code == "rate_limit" {
-            return;
-        }
-        let reason = error_text(err);
+        let reason = err.message.clone();
         {
             let mut st = self.state.lock().unwrap();
             st.probe_failures += 1;
-            if !PROBE_STOP_CODES.contains(&code.as_str()) && st.probe_failures < PROBE_FAILURES_BEFORE_NOTICE {
+            if st.probe_failures < PROBE_FAILURES_BEFORE_NOTICE {
                 return;
             }
             if let Some((text, at)) = &st.probe_failure {
@@ -589,8 +578,7 @@ impl ChatService {
             }
             st.probe_failure = Some((reason.clone(), now_ms()));
         }
-        // The listening limit's own message already says auto-answer is paused.
-        let text = if code == "listening_limit" { reason } else { format!("{} {reason}", t("Auto-answer is paused.")) };
+        let text = format!("{} {reason}", t("Auto-answer is paused."));
         self.push(None, "assistant", "error", text);
     }
 

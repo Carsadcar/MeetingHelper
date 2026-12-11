@@ -10,7 +10,6 @@ use std::sync::LazyLock;
 pub struct Language {
     pub code: String,
     pub name: String,
-    pub deepgram: String,
     pub asr: String,
     pub instruction: String,
 }
@@ -42,8 +41,6 @@ pub struct Shared {
     pub default_prompt: Value,
     pub default_settings: Value,
     pub quick_actions: Vec<QuickAction>,
-    pub cloud_url: String,
-    pub cloud_setting_keys: Vec<String>,
     pub invoke_channels: Vec<String>,
     pub event_channels: Vec<String>,
 }
@@ -69,7 +66,7 @@ mod tests {
         assert_eq!(SHARED.languages[0].code, "en");
         assert_eq!(language("ru").asr, "ru-RU");
         assert_eq!(language("xx").code, "en");
-        assert_eq!(SHARED.default_shortcuts.len(), 10);
+        assert_eq!(SHARED.default_shortcuts.len(), 9);
         assert!(SHARED.legacy_default_system_prompts.len() >= 4);
         assert!(SHARED.invoke_channels.iter().any(|c| c == "settings:get"));
     }

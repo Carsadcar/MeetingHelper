@@ -1,7 +1,6 @@
 // Single source of truth for IPC channel names and their signatures.
-// The preload only forwards channels listed here; the renderer gets full typing.
+// Only channels listed here are forwarded; the renderer gets full typing.
 
-import type { CloudState } from "./cloud"
 import type {
   ChatChunk,
   ChatMessage,
@@ -11,10 +10,8 @@ import type {
   OwnKeyInput,
   Settings,
   SettingsView,
-  PlanState,
   SuggestionsState,
   TranscriptEvent,
-  UpdateState,
   Utterance,
   WindowKind,
   WindowsState,
@@ -74,20 +71,6 @@ export interface InvokeMap {
   /** Ask a suggestion (its id) or a quick action (QuickActionId); the answer streams into chat. */
   "suggestions:use": (id: string) => void
 
-  "cloud:state": () => CloudState
-  /** Starts device linking: returns the code and opens the browser. */
-  "cloud:link-start": () => CloudState
-  "cloud:link-cancel": () => CloudState
-  "cloud:unlink": () => CloudState
-  /** Opens the web dashboard signed in as this device. */
-  "cloud:open-web": (page?: "billing" | "meetings" | "guide") => void
-  "cloud:sync-now": () => CloudState
-
-  "plan:state": () => PlanState
-  "plan:refresh": () => PlanState
-  /** Open the account's plan page in the browser (signed in when the account is linked). */
-  "plan:upgrade": () => void
-
   /** The models an OpenAI-compatible endpoint offers (empty key: the saved one, or none). */
   "ownkey:models": (input: OwnKeyInput) => string[]
   /** Check the endpoint, key and model with one tiny request, then use them for every AI request. */
@@ -117,9 +100,6 @@ export interface EventMap {
   "chat:cleared": undefined
   "suggestions:state": SuggestionsState
   "meetings:changed": undefined
-  "cloud:state": CloudState
-  "plan:state": PlanState
-  "update:state": UpdateState
   /** The tray asked for the own-key form. */
   "ownkey:open": undefined
   /** Rust app only: input levels while capturing, 0..1, null for a side not captured. */
@@ -163,15 +143,6 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "suggestions:state",
   "suggestions:refresh",
   "suggestions:use",
-  "cloud:state",
-  "cloud:link-start",
-  "cloud:link-cancel",
-  "cloud:unlink",
-  "cloud:open-web",
-  "cloud:sync-now",
-  "plan:state",
-  "plan:refresh",
-  "plan:upgrade",
   "ownkey:models",
   "ownkey:save",
   "ownkey:clear",
@@ -195,9 +166,6 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "suggestions:state",
   "meetings:changed",
   "audio:levels",
-  "cloud:state",
-  "plan:state",
-  "update:state",
   "ownkey:open"
 ]
 

@@ -21,22 +21,6 @@ pub struct Prompt {
     pub notes: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct CloudAccount {
-    #[serde(default)]
-    pub url: String,
-    pub token: String,
-    #[serde(default)]
-    pub user_id: String,
-    #[serde(default)]
-    pub email: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    #[serde(default)]
-    pub linked_at: f64,
-}
-
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct OwnKey {
@@ -53,28 +37,19 @@ pub struct Settings {
     pub output_language: String,
     pub audio_language: String,
     pub audio_source: String,
-    pub transcription_engine: String,
     pub audio_device_id: String,
     pub auto_answer: String,
     pub answer_length: String,
     pub suggestions: bool,
-    pub keep_meetings_local: bool,
     pub stealth: bool,
     pub auto_launch: bool,
     pub prompts: Vec<Prompt>,
     pub active_prompt_id: Option<String>,
     pub shortcuts: std::collections::BTreeMap<String, String>,
-    pub cloud: Option<CloudAccount>,
     pub own_key: Option<OwnKey>,
     /// Anything else in the file is kept as it was.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Origin {
-    Local,
-    Cloud,
 }
 
 fn default_prompt() -> Prompt {
@@ -142,10 +117,6 @@ pub fn normalize(s: &Value) -> Settings {
     }
 
     let device_id = s.get("deviceId").and_then(Value::as_str).filter(|d| DEVICE_ID.is_match(d)).unwrap_or("").to_string();
-    let cloud = s
-        .get("cloud")
-        .filter(|c| c.get("token").and_then(Value::as_str).map_or(false, |t| !t.is_empty()))
-        .and_then(|c| serde_json::from_value::<CloudAccount>(c.clone()).ok());
     let own_key = s.get("ownKey").and_then(|k| {
         let base = k.get("baseUrl")?.as_str()?;
         let model = k.get("model")?.as_str()?;
@@ -164,9 +135,10 @@ pub fn normalize(s: &Value) -> Settings {
     };
 
     let known = [
-        "deviceId", "outputLanguage", "audioLanguage", "audioSource", "transcriptionEngine", "audioDeviceId", "autoAnswer", "answerLength",
-        "suggestions", "keepMeetingsLocal", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "__v",
+        "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength",
+        "suggestions", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
     ];
+    // "cloud" (the old account and its token), "transcriptionEngine" and "keepMeetingsLocal" are dropped from old files.
     let extra = s.as_object().map(|o| o.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
 
     Settings {
@@ -174,18 +146,15 @@ pub fn normalize(s: &Value) -> Settings {
         output_language: lang("outputLanguage"),
         audio_language: lang("audioLanguage"),
         audio_source: string_or(s, "audioSource", defaults["audioSource"].as_str().unwrap_or("both")),
-        transcription_engine: if s.get("transcriptionEngine").and_then(Value::as_str) == Some("cloud") { "cloud".into() } else { "local".into() },
         audio_device_id: string_or(s, "audioDeviceId", ""),
         auto_answer: string_or(s, "autoAnswer", "off"),
         answer_length: string_or(s, "answerLength", "auto"),
         suggestions: !matches!(s.get("suggestions"), Some(Value::Bool(false))),
-        keep_meetings_local: matches!(s.get("keepMeetingsLocal"), Some(Value::Bool(true))),
         stealth: !matches!(s.get("stealth"), Some(Value::Bool(false))),
         auto_launch: matches!(s.get("autoLaunch"), Some(Value::Bool(true))),
         prompts,
         active_prompt_id: Some(active_prompt_id),
         shortcuts,
-        cloud,
         own_key,
         extra,
     }
@@ -209,7 +178,7 @@ pub struct Meta {
     pub locale: String,
 }
 
-type Listener = Arc<dyn Fn(&Settings, Origin) + Send + Sync>;
+type Listener = Arc<dyn Fn(&Settings) + Send + Sync>;
 
 pub struct SettingsStore {
     file: PathBuf,
@@ -238,9 +207,8 @@ impl SettingsStore {
         self.data.lock().unwrap().clone()
     }
 
-    /// Applies a partial update (the renderer's JSON patch, or one built here). `origin` tells listeners where a
-    /// change came from so sync never echoes its own writes.
-    pub fn update(&self, patch: &Value, origin: Origin) -> Settings {
+    /// Applies a partial update (the renderer's JSON patch, or one built here).
+    pub fn update(&self, patch: &Value) -> Settings {
         let next = {
             let mut data = self.data.lock().unwrap();
             let current = serde_json::to_value(&*data).unwrap_or_default();
@@ -250,12 +218,12 @@ impl SettingsStore {
         self.persist();
         let listeners: Vec<Listener> = self.listeners.lock().unwrap().clone();
         for l in listeners {
-            l(&next, origin);
+            l(&next);
         }
         next
     }
 
-    pub fn on_change(&self, listener: impl Fn(&Settings, Origin) + Send + Sync + 'static) {
+    pub fn on_change(&self, listener: impl Fn(&Settings) + Send + Sync + 'static) {
         self.listeners.lock().unwrap().push(Arc::new(listener));
     }
 
@@ -265,10 +233,6 @@ impl SettingsStore {
 
     pub fn ui_locale(&self) -> String {
         crate::i18n::resolve_locale("auto", &self.meta.locale)
-    }
-
-    pub fn app_version(&self) -> &str {
-        &self.meta.version
     }
 
     pub fn active_prompt(&self) -> Prompt {
@@ -285,13 +249,10 @@ impl SettingsStore {
         *self.conflicts.lock().unwrap() = actions;
     }
 
-    /// What the renderer sees: never the device token or the API key.
+    /// What the renderer sees: never the API key.
     pub fn view(&self) -> Value {
         let s = self.get();
         let mut v = serde_json::to_value(&s).unwrap_or_default();
-        if let Some(cloud) = v.get_mut("cloud").filter(|c| c.is_object()) {
-            cloud["token"] = json!("");
-        }
         v["ownKey"] = match &s.own_key {
             Some(k) => json!({ "baseUrl": k.base_url, "model": k.model, "hasKey": !k.key.is_empty() }),
             None => Value::Null,
@@ -380,7 +341,7 @@ mod tests {
         assert_eq!(store.get().audio_language, "ru", "a new install transcribes the system language");
         assert_eq!(store.get().auto_answer, "off");
         assert!(!store.get().suggestions);
-        store.update(&json!({ "answerLength": "short" }), Origin::Local);
+        store.update(&json!({ "answerLength": "short" }));
         let again = SettingsStore::new(file.clone(), meta());
         assert_eq!(again.device_id(), id);
         assert_eq!(again.get().answer_length, "short");
@@ -422,7 +383,6 @@ mod tests {
         assert_eq!(s.shortcuts["listen"], "CommandOrControl+L");
         assert_eq!(s.shortcuts["chat"], "CommandOrControl+Shift+C");
         assert_eq!(s.shortcuts["toggleAll"], "F9");
-        assert_eq!(s.shortcuts["dashboard"], "CommandOrControl+D");
     }
 
     #[test]
@@ -433,34 +393,34 @@ mod tests {
         assert_eq!(s.auto_answer, "off");
         assert_eq!(s.audio_source, "both");
         let store = SettingsStore::new(file.clone(), meta());
-        store.update(&json!({ "autoAnswer": "questions" }), Origin::Local);
+        store.update(&json!({ "autoAnswer": "questions" }));
         assert_eq!(SettingsStore::new(file, meta()).get().auto_answer, "questions", "the user's later choice stays");
     }
 
     #[test]
-    fn view_hides_the_device_token_and_the_api_key() {
+    fn view_hides_the_api_key_and_an_old_account_token_is_dropped() {
         let s = SettingsStore::new(tmp("view"), meta());
-        s.update(&json!({ "cloud": { "url": "u", "token": "secret", "userId": "1", "email": "a@b", "linkedAt": 1 }, "ownKey": { "baseUrl": "https://x/v1", "model": "m", "key": "enc:abc" } }), Origin::Local);
+        s.update(&json!({ "cloud": { "token": "secret" }, "ownKey": { "baseUrl": "https://x/v1", "model": "m", "key": "enc:abc" } }));
         let v = s.view();
-        assert_eq!(v["cloud"]["token"], "");
+        assert!(v.get("cloud").is_none());
         assert_eq!(v["ownKey"], json!({ "baseUrl": "https://x/v1", "model": "m", "hasKey": true }));
         assert_eq!(v["uiLocale"], "ru");
         assert!(!v.to_string().contains("secret") && !v.to_string().contains("enc:abc"));
     }
 
     #[test]
-    fn notifies_listeners_with_the_origin() {
+    fn notifies_listeners() {
         let s = SettingsStore::new(tmp("listen"), meta());
         let seen = Arc::new(Mutex::new(vec![]));
         let sink = seen.clone();
-        s.on_change(move |st, origin| sink.lock().unwrap().push((st.answer_length.clone(), origin)));
-        s.update(&json!({ "answerLength": "medium" }), Origin::Cloud);
-        assert_eq!(*seen.lock().unwrap(), vec![("medium".to_string(), Origin::Cloud)]);
+        s.on_change(move |st| sink.lock().unwrap().push(st.answer_length.clone()));
+        s.update(&json!({ "answerLength": "medium" }));
+        assert_eq!(*seen.lock().unwrap(), vec!["medium".to_string()]);
     }
 
     #[test]
     fn booleans_follow_the_typescript_rules() {
-        let s = normalize(&json!({ "suggestions": "yes", "keepMeetingsLocal": "true", "stealth": 0, "autoLaunch": 1 }));
-        assert!(s.suggestions && s.stealth && !s.keep_meetings_local && !s.auto_launch);
+        let s = normalize(&json!({ "suggestions": "yes", "stealth": 0, "autoLaunch": 1 }));
+        assert!(s.suggestions && s.stealth && !s.auto_launch);
     }
 }

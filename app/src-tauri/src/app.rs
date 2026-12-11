@@ -4,16 +4,14 @@
 use crate::asr_model::{AsrModel, RefineModels, ASR_MODEL};
 use crate::audio_capture::{self, AudioCapture};
 use crate::chat::{ChatDeps, ChatService};
-use crate::cloud::CloudSync;
 use crate::i18n::{self, t, tv};
 use crate::llm::Llm;
 use crate::logger::{Level, Logger};
 use crate::meetings::MeetingStore;
 use crate::own_key::{OwnKeyInput, OwnKeyService};
-use crate::plan::PlanService;
 use crate::reports::ReportGenerator;
 use crate::session::{RecordingSession, SessionDeps};
-use crate::settings::{Meta, Origin, Settings, SettingsStore};
+use crate::settings::{Meta, Settings, SettingsStore};
 use crate::suggestions::SuggestionService;
 use crate::transcript_files::TranscriptAutosave;
 use crate::windows::{WindowManager, SUGGESTIONS_WIDTH};
@@ -37,8 +35,6 @@ pub struct App {
     pub chat: Arc<ChatService>,
     pub suggestions: Arc<SuggestionService>,
     pub session: Arc<RecordingSession>,
-    pub cloud: Arc<CloudSync>,
-    pub plan: Arc<PlanService>,
     pub own_key: Arc<OwnKeyService>,
     pub reports: Arc<ReportGenerator>,
     pub windows: Arc<WindowManager>,
@@ -62,7 +58,7 @@ fn platform() -> &'static str {
 }
 
 /// <userData>: the same folder the Electron app used (%APPDATA%\Meetingly, ~/Library/Application Support/Meetingly,
-/// ~/.config/Meetingly), so an existing install keeps its settings, meetings, account link and speech model.
+/// ~/.config/Meetingly), so an existing install keeps its settings, meetings and speech model.
 pub fn user_data_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("MEETINGLY_USER_DATA") {
         return PathBuf::from(dir);
@@ -70,9 +66,9 @@ pub fn user_data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Meetingly")
 }
 
-const EDITABLE: [&str; 14] = [
-    "outputLanguage", "audioLanguage", "audioSource", "transcriptionEngine", "audioDeviceId", "autoAnswer", "answerLength", "suggestions",
-    "keepMeetingsLocal", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts",
+const EDITABLE: [&str; 12] = [
+    "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "suggestions",
+    "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts",
 ];
 
 /// Account identity and credentials only change through their own flows (port of ipc/guard.ts).
@@ -83,7 +79,7 @@ fn renderer_settings_patch(input: &Value) -> Result<Value, String> {
         if !EDITABLE.contains(&k.as_str()) {
             continue;
         }
-        if ["autoLaunch", "stealth", "suggestions", "keepMeetingsLocal"].contains(&k.as_str()) && !v.is_boolean() {
+        if ["autoLaunch", "stealth", "suggestions"].contains(&k.as_str()) && !v.is_boolean() {
             return Err(format!("Invalid {k}: expected a boolean"));
         }
         out.insert(k.clone(), v.clone());
@@ -110,7 +106,6 @@ impl App {
 
         let llm = Arc::new(Llm::new(settings.clone()));
         let meetings = Arc::new(MeetingStore::new(user_data.join("meetings.json")));
-        let reports = ReportGenerator::new(llm.clone(), meetings.clone(), settings.clone());
         let model_dir = std::env::var("MEETINGLY_MODEL_DIR").map(PathBuf::from).unwrap_or_else(|_| user_data.join("models"));
         let asr_model = AsrModel::new(model_dir.clone(), &ASR_MODEL);
         let refine = RefineModels::new(model_dir);
@@ -119,14 +114,13 @@ impl App {
 
         // Each session is also a .txt in Documents/Meetingly.
         let transcripts = dirs::document_dir().unwrap_or_else(|| user_data.clone()).join("Meetingly");
-        let autosave = TranscriptAutosave::new(transcripts);
+        let autosave = TranscriptAutosave::new(transcripts.clone());
+        let reports = ReportGenerator::new(llm.clone(), meetings.clone(), settings.clone(), transcripts);
         let windows = Arc::new(WindowManager::new(handle.clone(), bridge));
         handle.manage(windows.clone());
 
-        let plan = PlanService::new(settings.clone());
         let last_transcript: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
         let session = {
-            let plan = plan.clone();
             let autosave_f = autosave.clone();
             let autosave_d = autosave.clone();
             let last = last_transcript.clone();
@@ -136,7 +130,6 @@ impl App {
                 reports: Some(reports.clone()),
                 asr_model: Some(asr_model.clone()),
                 refine: Some(refine.clone()),
-                cloud_transcription: Arc::new(move || plan.plan_name().as_deref() == Some("unlimited")),
                 on_finished: Some(Arc::new(move |m| match autosave_f.finish(m) {
                     Ok(path) => {
                         crate::info!("session", "transcript saved to {}", path.display());
@@ -155,7 +148,7 @@ impl App {
         let chat = {
             let w1 = windows.clone();
             let w2 = windows.clone();
-            let plan = plan.clone();
+            let keyed = settings.clone();
             ChatService::new(ChatDeps {
                 settings: settings.clone(),
                 llm: llm.clone(),
@@ -169,21 +162,10 @@ impl App {
                     }
                     Box::new(move || w.restore_after_capture(visible))
                 })),
-                can_auto_answer: Some(Arc::new(move || plan.auto_answer_allowed())),
+                can_auto_answer: Some(Arc::new(move || keyed.get().own_key.is_some())),
             })
         };
         let suggestions = SuggestionService::new(settings.clone(), llm.clone(), session.clone(), chat.clone());
-        let opener = handle.clone();
-        let cloud = CloudSync::new(
-            settings.clone(),
-            meetings.clone(),
-            handle.package_info().version.to_string(),
-            Arc::new(move |url: String| {
-                if std::env::var("IGPT_SMOKE").is_err() {
-                    let _ = opener.opener().open_url(url, None::<&str>);
-                }
-            }),
-        );
         let own_key = Arc::new(OwnKeyService::new(settings.clone()));
 
         let app = Arc::new(App {
@@ -194,8 +176,6 @@ impl App {
             chat,
             suggestions,
             session,
-            cloud,
-            plan,
             own_key,
             reports,
             windows,
@@ -211,7 +191,7 @@ impl App {
         app.apply_settings();
         {
             let a = Arc::downgrade(&app);
-            app.settings.on_change(move |_, _| {
+            app.settings.on_change(move |_| {
                 if let Some(a) = a.upgrade() {
                     a.apply_settings();
                     // A new meeting language applies at once, mid-session too.
@@ -229,12 +209,6 @@ impl App {
         // A meeting left mid-report by a crash or a quit would sit on "processing" forever.
         let reports = self.reports.clone();
         tauri::async_runtime::spawn(async move { reports.resume_unfinished().await });
-        // Reconnect to the linked account, if any. Never blocks startup.
-        let cloud = self.cloud.clone();
-        tauri::async_runtime::spawn(async move { cloud.start().await });
-        if !smoke {
-            self.plan.start();
-        }
         // While listening, the transcript so far is saved every minute.
         let autosave = self.autosave.clone();
         tauri::async_runtime::spawn(async move {
@@ -246,7 +220,7 @@ impl App {
             }
         });
         // Fetch the on-device speech model in the background so the first Listen does not wait for it.
-        if self.settings.get().transcription_engine == "local" && !self.asr_model.is_ready() && !smoke {
+        if !self.asr_model.is_ready() && !smoke {
             let me = self.clone();
             tauri::async_runtime::spawn(async move {
                 let logged = Arc::new(Mutex::new(-10i32));
@@ -275,8 +249,7 @@ impl App {
     /// The meeting language's second-pass model comes after the live one, and again when the language changes.
     fn prefetch_refine(&self) {
         let s = self.settings.get();
-        let on_device = s.transcription_engine == "local" || s.keep_meetings_local || self.plan.plan_name().as_deref() != Some("unlimited");
-        if on_device && self.asr_model.is_ready() && std::env::var("IGPT_SMOKE").is_err() {
+        if self.asr_model.is_ready() && std::env::var("IGPT_SMOKE").is_err() {
             self.refine.prefetch(&s.audio_language);
         }
     }
@@ -335,10 +308,6 @@ impl App {
             "showToolbar" => w.center_main(),
             "toggleAll" => w.toggle_all(),
             "chat" => w.toggle_panel("answers"),
-            "dashboard" => {
-                let cloud = self.cloud.clone();
-                tauri::async_runtime::spawn(async move { cloud.open_web("").await });
-            }
             "screenshot" => {
                 w.show_panel("answers", false);
                 let chat = self.chat.clone();
@@ -390,7 +359,7 @@ impl App {
         });
         self.session.events.on("utterance", |u| crate::info!("session", "utterance {} chars from {}", u["text"].as_str().map_or(0, |t| t.chars().count()), u["channel"]));
         self.chat.events.on("message", |m| crate::info!("chat", "{}/{} {} chars", m["role"].as_str().unwrap_or(""), m["kind"].as_str().unwrap_or(""), m["text"].as_str().map_or(0, |t| t.chars().count())));
-        self.settings.on_change(|s, _| crate::info!("settings", "changed source={} autoAnswer={} answerLength={} audioLanguage={} outputLanguage={} stealth={}", s.audio_source, s.auto_answer, s.answer_length, s.audio_language, s.output_language, s.stealth));
+        self.settings.on_change(|s| crate::info!("settings", "changed source={} autoAnswer={} answerLength={} audioLanguage={} outputLanguage={} stealth={}", s.audio_source, s.auto_answer, s.answer_length, s.audio_language, s.output_language, s.stealth));
         let w = self.windows.clone();
         let me = Arc::downgrade(self);
         self.session.events.on("state", move |state| {
@@ -419,14 +388,7 @@ impl App {
         let w2 = w.clone();
         self.suggestions.events.on("state", move |s| w2.broadcast("suggestions:state", s.clone()));
         let w3 = w.clone();
-        let plan = self.plan.clone();
-        self.chat.events.on("message", move |m| {
-            w3.broadcast("chat:message", m.clone());
-            // Usage moves with every answer and every limit error.
-            if m["role"] == "assistant" {
-                plan.refresh_soon(Duration::from_secs(2));
-            }
-        });
+        self.chat.events.on("message", move |m| w3.broadcast("chat:message", m.clone()));
         // A hands-free answer is useless if the panel is hidden; never un-hides the app on its own.
         let w4 = w.clone();
         self.chat.events.on("auto-answer", move |_| w4.show_panel("answers", true));
@@ -440,29 +402,11 @@ impl App {
         self.meetings.on_changed(move |_| {
             let _ = handle.emit("meetings:changed", Value::Null);
         });
-        let w8 = w.clone();
-        self.cloud.events.on("state", move |s| {
-            crate::info!("cloud", "status {}", s["status"].as_str().unwrap_or(""));
-            w8.broadcast("cloud:state", s.clone());
-        });
-        let w9 = w.clone();
-        self.plan.events.on("state", move |s| w9.broadcast("plan:state", s.clone()));
         let w10 = w.clone();
         self.windows.events.on("state", move |s| w10.broadcast("windows:state", s.clone()));
-        // Linking or unlinking, or an own key, changes the plan itself.
-        let identity = |s: &Settings| format!("{}|{}", s.cloud.as_ref().map(|c| c.token.clone()).unwrap_or_default(), if s.own_key.is_some() { "own" } else { "" });
-        let last_identity = Mutex::new(identity(&self.settings.get()));
         let me = Arc::downgrade(self);
-        self.settings.on_change(move |s, _| {
+        self.settings.on_change(move |s| {
             let Some(a) = me.upgrade() else { return };
-            let id = identity(s);
-            {
-                let mut last = last_identity.lock().unwrap();
-                if *last != id {
-                    *last = id;
-                    a.plan.refresh_soon(Duration::from_millis(500));
-                }
-            }
             a.fit_panel();
             // Turned on mid-session: start from what was said so far.
             if suggestions_visible(s, &a.session.status()) {
@@ -485,8 +429,6 @@ impl App {
                 &item("transcript", "Live transcript")?,
                 &item("transcripts", "Open saved transcripts")?,
                 &PredefinedMenuItem::separator(h)?,
-                &item("web", "Open web dashboard")?,
-                &item("guide", "Guide")?,
                 &item("ownkey", "Use your own API key…")?,
                 &item("logs", "Open the log folder")?,
                 &PredefinedMenuItem::separator(h)?,
@@ -505,11 +447,6 @@ impl App {
                 "transcripts" => {
                     let _ = std::fs::create_dir_all(&a.autosave.dir);
                     let _ = app.opener().open_path(a.autosave.dir.to_string_lossy(), None::<&str>);
-                }
-                "web" | "guide" => {
-                    let cloud = a.cloud.clone();
-                    let page = if event.id().as_ref() == "guide" { "guide" } else { "" };
-                    tauri::async_runtime::spawn(async move { cloud.open_web(page).await });
                 }
                 "ownkey" => a.open_own_key_form(),
                 "logs" => {
@@ -548,8 +485,6 @@ impl App {
             } else {
                 me.session.finish().await;
             }
-            // A downloaded update goes in now; its installer restarts the app.
-            crate::updater::install_pending();
             me.handle.exit(0);
         });
     }
@@ -572,7 +507,7 @@ impl App {
             "settings:get" => Ok(self.settings.view()),
             "settings:update" => {
                 let patch = renderer_settings_patch(&arg(0))?;
-                self.settings.update(&patch, Origin::Local);
+                self.settings.update(&patch);
                 Ok(self.settings.view())
             }
             "windows:state" => Ok(self.windows.state()),
@@ -704,21 +639,6 @@ impl App {
                 if self.suggestions.use_item(&s(0)) {
                     self.windows.show_panel("answers", false);
                 }
-                ok
-            }
-            "cloud:state" => Ok(self.cloud.state()),
-            "cloud:link-start" => self.cloud.link_start().await,
-            "cloud:link-cancel" => Ok(self.cloud.link_cancel()),
-            "cloud:unlink" => Ok(self.cloud.unlink().await),
-            "cloud:open-web" => {
-                self.cloud.open_web(&s(0)).await;
-                ok
-            }
-            "cloud:sync-now" => Ok(self.cloud.sync_now().await),
-            "plan:state" => Ok(self.plan.state()),
-            "plan:refresh" => Ok(self.plan.refresh().await),
-            "plan:upgrade" => {
-                self.cloud.open_web("billing").await;
                 ok
             }
             "ownkey:models" => {

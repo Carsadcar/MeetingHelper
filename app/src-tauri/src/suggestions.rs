@@ -1,14 +1,12 @@
 //! The suggestions rail (port of electron/services/suggestions.ts): while listening, reads the transcript every so
 //! often and offers questions to ask the AI with one click, plus fixed quick actions. Never blocks chat.
-//! Unlike 1.3.3, a refusal that won't pass by itself (a daily or listening limit, signed out) stops the automatic
-//! runs until the session ends instead of retrying every minute (one user sent 102 refused requests in 2 hours).
 //!
 //! Events: "state" (SuggestionsState)
 
 use crate::chat::ChatService;
 use crate::events::Events;
 use crate::i18n::t;
-use crate::llm::{describe_relay_error, Chat, Message, Task};
+use crate::llm::{Chat, Message, Task};
 use crate::meetings::now_ms;
 use crate::settings::SettingsStore;
 use crate::shared::SHARED;
@@ -28,8 +26,6 @@ const MIN_INTERVAL_MS: f64 = 20_000.0;
 const FIRST_RUN_CHARS: usize = 80;
 const GROWTH_CHARS: usize = 120;
 const BACKOFF_MS: f64 = 60_000.0;
-/// Refusals that won't pass during this session: no more automatic runs until it ends.
-const STOP_CODES: [&str; 5] = ["daily_limit", "listening_limit", "account_required", "network_limit", "week_answers_limit"];
 
 const SUGGEST_PROMPT: &str = include_str!("../generated/suggest-prompt.txt");
 
@@ -51,7 +47,6 @@ struct State {
     last_run_at: f64,
     seen_chars: usize,
     failed_at: f64,
-    stopped: bool,
     generation: u64,
 }
 
@@ -149,7 +144,7 @@ impl SuggestionService {
         }
     }
 
-    /// The refresh button: ask now, whatever the interval (also after a limit stopped the automatic runs).
+    /// The refresh button: ask now, whatever the interval.
     pub async fn refresh(self: Arc<Self>) {
         self.state.lock().unwrap().timer += 1;
         self.run(true).await;
@@ -160,7 +155,7 @@ impl SuggestionService {
         {
             let mut s = self.state.lock().unwrap();
             s.timer += 1;
-            if s.topic.is_empty() && s.items.is_empty() && !s.updating && s.seen_chars == 0 && !s.stopped {
+            if s.topic.is_empty() && s.items.is_empty() && !s.updating && s.seen_chars == 0 {
                 return;
             }
             let generation = s.generation + 1;
@@ -221,9 +216,6 @@ impl SuggestionService {
                     return;
                 }
                 if !force {
-                    if s.stopped {
-                        return;
-                    }
                     let grown = transcript.len().saturating_sub(s.seen_chars);
                     if grown < (if s.last_run_at == 0.0 { FIRST_RUN_CHARS } else { GROWTH_CHARS }) {
                         return;
@@ -240,7 +232,6 @@ impl SuggestionService {
                 s.again = false;
                 s.last_run_at = now_ms();
                 s.seen_chars = transcript.len();
-                s.stopped = false;
                 (s.generation, since)
             };
             self.emit_state();
@@ -270,10 +261,7 @@ impl SuggestionService {
                     }
                     Err(err) => {
                         s.failed_at = now_ms();
-                        if STOP_CODES.contains(&err.code()) {
-                            s.stopped = true;
-                        }
-                        crate::warn!("suggestions", "failed: {}", describe_relay_error(&err));
+                        crate::warn!("suggestions", "failed: {}", err.message);
                     }
                 }
                 s.updating = false;

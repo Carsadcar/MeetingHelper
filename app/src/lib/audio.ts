@@ -28,7 +28,7 @@ const LEVEL_INTERVAL_MS = 120
 /**
  * Capture audio and deliver 16 kHz stereo PCM16 chunks, interleaved: left = microphone
  * (you), right = system audio (them). Keeping the two apart lets on-device transcription
- * label who said what; cloud transcription mixes them back down in the main process.
+ * label who said what.
  *
  * "microphone": the default or chosen input device (also how BlackHole on macOS
  *               and "Monitor of …" devices on Linux are used).
