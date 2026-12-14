@@ -193,5 +193,20 @@
  "Discard": "Renunță",
  "Resize": "Redimensionează",
  "Job description": "Descrierea postului",
- "Paste the text of the job you are interviewing for.": "Lipiți textul postului pentru care este interviul."
+ "Paste the text of the job you are interviewing for.": "Lipiți textul postului pentru care este interviul.",
+ "Check": "Verifică",
+ "ElevenLabs API key": "Cheie API ElevenLabs",
+ "ElevenLabs error: {detail}": "Eroare ElevenLabs: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "Creditele ElevenLabs s-au terminat. Reîncarcă sau dezactivează din setări.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs a respins cheia API. Verific-o în setări.",
+ "ElevenLabs speech recognition": "Recunoaștere vocală ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs funcționează. Credite rămase: {left} din {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs funcționează. Ca să vezi aici soldul, dă cheii permisiunea User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: acceptă mai întâi termenii pe elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Mai rapid. Sunetul întâlnirii ajunge la ElevenLabs și se taxează pe cheia ta.",
+ "Key saved. Paste a new one to replace it.": "Cheie salvată. Lipește una nouă pentru a o înlocui.",
+ "Remove": "Elimină",
+ "Save an ElevenLabs key first.": "Salvează mai întâi o cheie ElevenLabs.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs a eșuat, acum se ascultă pe acest computer. {reason}"
 }

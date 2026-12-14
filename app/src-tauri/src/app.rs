@@ -72,9 +72,9 @@ pub fn user_data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Meetingly")
 }
 
-const EDITABLE: [&str; 14] = [
+const EDITABLE: [&str; 15] = [
     "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "answerStyle", "suggestions",
-    "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts",
+    "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "useElevenLabs",
 ];
 
 /// Account identity and credentials only change through their own flows (port of ipc/guard.ts).
@@ -85,7 +85,7 @@ fn renderer_settings_patch(input: &Value) -> Result<Value, String> {
         if !EDITABLE.contains(&k.as_str()) {
             continue;
         }
-        if ["autoLaunch", "stealth", "suggestions", "arrowCursor"].contains(&k.as_str()) && !v.is_boolean() {
+        if ["autoLaunch", "stealth", "suggestions", "arrowCursor", "useElevenLabs"].contains(&k.as_str()) && !v.is_boolean() {
             return Err(format!("Invalid {k}: expected a boolean"));
         }
         out.insert(k.clone(), v.clone());
@@ -793,6 +793,19 @@ impl App {
             }
             "ownkey:clear" => {
                 self.own_key.clear();
+                Ok(self.settings.view())
+            }
+            "eleven:check" => Ok(json!(crate::eleven::check(&crate::secret_box::open(&self.settings.get().eleven_key)?).await?)),
+            // A key is saved only once ElevenLabs has accepted it; saving it also turns recognition over to it.
+            "eleven:save" => {
+                let key: String = serde_json::from_value(arg(0)).map_err(|e| e.to_string())?;
+                if key.trim().is_empty() {
+                    self.settings.update(&json!({ "elevenKey": "", "useElevenLabs": false }));
+                } else {
+                    crate::eleven::check(key.trim()).await?;
+                    let sealed = crate::secret_box::seal(key.trim())?;
+                    self.settings.update(&json!({ "elevenKey": sealed, "useElevenLabs": true }));
+                }
                 Ok(self.settings.view())
             }
             "claude:status" => Ok(crate::claude_code::status().await),

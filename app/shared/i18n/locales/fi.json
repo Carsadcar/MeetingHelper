@@ -193,5 +193,20 @@
  "Discard": "Hylkää",
  "Resize": "Muuta kokoa",
  "Job description": "Työpaikkailmoitus",
- "Paste the text of the job you are interviewing for.": "Liitä sen työpaikan teksti, jonka haastattelussa olet."
+ "Paste the text of the job you are interviewing for.": "Liitä sen työpaikan teksti, jonka haastattelussa olet.",
+ "Check": "Tarkista",
+ "ElevenLabs API key": "ElevenLabsin API-avain",
+ "ElevenLabs error: {detail}": "ElevenLabs-virhe: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabsin krediitit ovat loppu. Lataa lisää tai poista se käytöstä asetuksissa.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs hylkäsi API-avaimen. Tarkista se asetuksissa.",
+ "ElevenLabs speech recognition": "ElevenLabs-puheentunnistus",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs toimii. Krediittejä jäljellä: {left}/{limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs toimii. Jotta näet saldon tässä, anna avaimelle User: Read -oikeus.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: hyväksy ensin ehdot osoitteessa elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Nopeampi. Kokouksen ääni lähetetään ElevenLabsille ja laskutetaan avaimeltasi.",
+ "Key saved. Paste a new one to replace it.": "Avain tallennettu. Vaihda liittämällä uusi.",
+ "Remove": "Poista",
+ "Save an ElevenLabs key first.": "Tallenna ensin ElevenLabs-avain.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs epäonnistui, nyt kuunnellaan tällä tietokoneella. {reason}"
 }

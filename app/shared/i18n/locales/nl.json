@@ -193,5 +193,20 @@
  "Discard": "Verwijderen",
  "Resize": "Formaat wijzigen",
  "Job description": "Vacaturetekst",
- "Paste the text of the job you are interviewing for.": "Plak de tekst van de vacature waarvoor je solliciteert."
+ "Paste the text of the job you are interviewing for.": "Plak de tekst van de vacature waarvoor je solliciteert.",
+ "Check": "Controleren",
+ "ElevenLabs API key": "ElevenLabs API-sleutel",
+ "ElevenLabs error: {detail}": "ElevenLabs-fout: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "Het ElevenLabs-tegoed is op. Waardeer op of zet het uit in Instellingen.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs heeft de API-sleutel geweigerd. Controleer hem in Instellingen.",
+ "ElevenLabs speech recognition": "Spraakherkenning van ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs werkt. Resterende credits: {left} van {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs werkt. Geef de sleutel het recht User: Read om hier het tegoed te zien.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: accepteer eerst de voorwaarden op elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Sneller. Het geluid van de vergadering gaat naar ElevenLabs en wordt via je sleutel afgerekend.",
+ "Key saved. Paste a new one to replace it.": "Sleutel opgeslagen. Plak een nieuwe om te vervangen.",
+ "Remove": "Verwijderen",
+ "Save an ElevenLabs key first.": "Sla eerst een ElevenLabs-sleutel op.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs werkte niet, er wordt nu op deze computer geluisterd. {reason}"
 }

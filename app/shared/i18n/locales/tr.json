@@ -193,5 +193,20 @@
  "Discard": "Sil",
  "Resize": "Yeniden boyutlandır",
  "Job description": "İş tanımı",
- "Paste the text of the job you are interviewing for.": "Görüşmeye girdiğiniz işin metnini yapıştırın."
+ "Paste the text of the job you are interviewing for.": "Görüşmeye girdiğiniz işin metnini yapıştırın.",
+ "Check": "Denetle",
+ "ElevenLabs API key": "ElevenLabs API anahtarı",
+ "ElevenLabs error: {detail}": "ElevenLabs hatası: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs kredisi bitti. Yükleme yapın veya Ayarlar’dan kapatın.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs API anahtarını reddetti. Ayarlar’dan kontrol edin.",
+ "ElevenLabs speech recognition": "ElevenLabs konuşma tanıma",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs çalışıyor. Kalan kredi: {limit} üzerinden {left}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs çalışıyor. Bakiyeyi burada görmek için anahtara User: Read izni verin.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: önce elevenlabs.io’da koşulları kabul edin.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Daha hızlı. Toplantı sesi ElevenLabs’a gider ve anahtarınıza faturalanır.",
+ "Key saved. Paste a new one to replace it.": "Anahtar kaydedildi. Değiştirmek için yenisini yapıştırın.",
+ "Remove": "Kaldır",
+ "Save an ElevenLabs key first.": "Önce bir ElevenLabs anahtarı kaydedin.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs çalışmadı, artık bu bilgisayarda dinleniyor. {reason}"
 }

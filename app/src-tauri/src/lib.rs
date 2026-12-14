@@ -8,6 +8,7 @@ pub mod audio_capture;
 pub mod chat;
 pub mod claude_code;
 pub mod draft;
+pub mod eleven;
 mod chat_sim;
 pub mod events;
 pub mod i18n;

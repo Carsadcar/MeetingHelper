@@ -193,5 +193,20 @@
  "Discard": "Odbaci",
  "Resize": "Promijeni veličinu",
  "Job description": "Opis radnog mjesta",
- "Paste the text of the job you are interviewing for.": "Zalijepite tekst oglasa za posao za koji je razgovor."
+ "Paste the text of the job you are interviewing for.": "Zalijepite tekst oglasa za posao za koji je razgovor.",
+ "Check": "Provjeri",
+ "ElevenLabs API key": "ElevenLabs API ključ",
+ "ElevenLabs error: {detail}": "Pogreška ElevenLabsa: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs nema više kredita. Nadoplatite ili ga isključite u postavkama.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs je odbio API ključ. Provjerite ga u postavkama.",
+ "ElevenLabs speech recognition": "Prepoznavanje govora ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs radi. Preostalo kredita: {left} od {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs radi. Da biste ovdje vidjeli stanje, dajte ključu dozvolu User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: najprije prihvatite uvjete na elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Brže. Zvuk sastanka šalje se ElevenLabsu i naplaćuje na vaš ključ.",
+ "Key saved. Paste a new one to replace it.": "Ključ je spremljen. Zalijepite novi za zamjenu.",
+ "Remove": "Ukloni",
+ "Save an ElevenLabs key first.": "Najprije spremite ElevenLabs ključ.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs nije uspio, sada slušamo na ovom računalu. {reason}"
 }

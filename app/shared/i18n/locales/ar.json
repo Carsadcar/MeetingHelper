@@ -193,5 +193,20 @@
  "Discard": "تجاهل",
  "Resize": "تغيير الحجم",
  "Job description": "الوصف الوظيفي",
- "Paste the text of the job you are interviewing for.": "الصق نص الوظيفة التي تجري المقابلة من أجلها."
+ "Paste the text of the job you are interviewing for.": "الصق نص الوظيفة التي تجري المقابلة من أجلها.",
+ "Check": "تحقق",
+ "ElevenLabs API key": "مفتاح API لخدمة ElevenLabs",
+ "ElevenLabs error: {detail}": "خطأ من ElevenLabs:‏ {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "نفد رصيد ElevenLabs. أضف رصيدًا أو أوقفه من الإعدادات.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "رفض ElevenLabs مفتاح API. تحقق منه في الإعدادات.",
+ "ElevenLabs speech recognition": "التعرف على الكلام من ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs يعمل. الرصيد المتبقي: {left} من {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs يعمل. لعرض الرصيد المتبقي هنا، امنح المفتاح إذن User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: وافق على الشروط في elevenlabs.io أولًا.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "أسرع. يُرسل صوت الاجتماع إلى ElevenLabs ويُحتسب على مفتاحك.",
+ "Key saved. Paste a new one to replace it.": "تم حفظ المفتاح. الصق مفتاحًا جديدًا لاستبداله.",
+ "Remove": "إزالة",
+ "Save an ElevenLabs key first.": "احفظ مفتاح ElevenLabs أولًا.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "تعذّر ElevenLabs، ويجري الاستماع الآن على هذا الكمبيوتر. {reason}"
 }

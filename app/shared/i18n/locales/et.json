@@ -193,5 +193,20 @@
  "Discard": "Hülga",
  "Resize": "Muuda suurust",
  "Job description": "Ametikoha kirjeldus",
- "Paste the text of the job you are interviewing for.": "Kleepige selle töökoha tekst, mille intervjuul olete."
+ "Paste the text of the job you are interviewing for.": "Kleepige selle töökoha tekst, mille intervjuul olete.",
+ "Check": "Kontrolli",
+ "ElevenLabs API key": "ElevenLabsi API võti",
+ "ElevenLabs error: {detail}": "ElevenLabsi viga: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabsi krediit on otsas. Lisa krediiti või lülita see seadetes välja.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs lükkas API võtme tagasi. Kontrolli seda seadetes.",
+ "ElevenLabs speech recognition": "ElevenLabsi kõnetuvastus",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs töötab. Krediiti alles: {left} / {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs töötab. Et näha siin jääki, anna võtmele õigus User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: nõustu esmalt tingimustega aadressil elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Kiirem. Koosoleku heli saadetakse ElevenLabsi ja arve läheb sinu võtmele.",
+ "Key saved. Paste a new one to replace it.": "Võti salvestatud. Asendamiseks kleebi uus.",
+ "Remove": "Eemalda",
+ "Save an ElevenLabs key first.": "Salvesta esmalt ElevenLabsi võti.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs ei toiminud, nüüd kuulatakse selles arvutis. {reason}"
 }

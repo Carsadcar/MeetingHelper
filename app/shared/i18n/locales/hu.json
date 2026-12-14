@@ -193,5 +193,20 @@
  "Discard": "Elvetés",
  "Resize": "Átméretezés",
  "Job description": "Állásleírás",
- "Paste the text of the job you are interviewing for.": "Illessze be annak az állásnak a szövegét, amelyre interjúzik."
+ "Paste the text of the job you are interviewing for.": "Illessze be annak az állásnak a szövegét, amelyre interjúzik.",
+ "Check": "Ellenőrzés",
+ "ElevenLabs API key": "ElevenLabs API-kulcs",
+ "ElevenLabs error: {detail}": "ElevenLabs hiba: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "Elfogytak az ElevenLabs kreditek. Töltsd fel, vagy kapcsold ki a beállításokban.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "Az ElevenLabs elutasította az API-kulcsot. Ellenőrizd a beállításokban.",
+ "ElevenLabs speech recognition": "ElevenLabs beszédfelismerés",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "Az ElevenLabs működik. Maradék kredit: {left} / {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "Az ElevenLabs működik. A maradék kredit megjelenítéséhez add meg a kulcsnak a User: Read jogot.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: előbb fogadd el a feltételeket az elevenlabs.io oldalon.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Gyorsabb. A megbeszélés hangja az ElevenLabshoz kerül, a díj a kulcsodat terheli.",
+ "Key saved. Paste a new one to replace it.": "Kulcs elmentve. Cseréhez illessz be újat.",
+ "Remove": "Eltávolítás",
+ "Save an ElevenLabs key first.": "Előbb ments el egy ElevenLabs kulcsot.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "Az ElevenLabs nem működik, mostantól ez a számítógép figyel. {reason}"
 }

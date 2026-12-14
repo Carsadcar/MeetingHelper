@@ -49,6 +49,8 @@ struct State {
     pending: HashMap<String, Vec<Segment>>,
     last_utterance: Option<Utterance>,
     engine_key: String,
+    /// Why ElevenLabs was given up for this meeting; the on-device model listens instead.
+    eleven_down: Option<String>,
     opening: bool,
 }
 
@@ -163,6 +165,7 @@ impl RecordingSession {
             st.pending.clear();
             st.last_utterance = None;
             st.reconnects = 0;
+            st.eleven_down = None;
             st.started_at = Some(started_at);
         }
         self.set_status("connecting", None);
@@ -172,7 +175,7 @@ impl RecordingSession {
         }
         match self.open_socket().await {
             Ok(()) => {
-                self.set_status("recording", None);
+                self.listening();
                 // The meeting language may have changed while the engine started (the model downloads on first use).
                 self.sync_engine();
                 Ok(self.state())
@@ -209,10 +212,11 @@ impl RecordingSession {
                 tokio::spawn(async move {
                     match me.open_socket().await {
                         Ok(()) => {
-                            me.set_status("recording", None);
+                            me.listening();
                             me.sync_engine();
                         }
-                        Err(e) => me.set_status("idle", Some(e)),
+                        // Stay paused: what was said is kept, and resume can be tried again.
+                        Err(e) => me.set_status("paused", Some(e)),
                     }
                 });
             }
@@ -297,12 +301,14 @@ impl RecordingSession {
 
     /// Settings changed: when the meeting language (or the engine) differs from the running engine's, it reopens.
     pub fn sync_engine(&self) {
+        // Read before the lock below: it looks into the state too.
+        let wanted = self.engine_key();
         {
             let st = self.state.lock().unwrap();
             if st.status != "recording" && st.status != "paused" {
                 return;
             }
-            if st.opening || st.reconnect_pending || self.engine_choice().1 == st.engine_key {
+            if st.opening || st.reconnect_pending || wanted == st.engine_key {
                 return;
             }
         }
@@ -357,9 +363,43 @@ impl RecordingSession {
         (language.asr.clone(), language.code.clone())
     }
 
+    /// What the running engine was opened with: the language, and which engine with which key.
+    fn engine_key(&self) -> String {
+        let settings = self.deps.settings.get();
+        let code = self.engine_choice().1;
+        if settings.use_eleven_labs && !settings.eleven_key.is_empty() && self.state.lock().unwrap().eleven_down.is_none() {
+            format!("{code} elevenlabs {}", settings.eleven_key)
+        } else {
+            code
+        }
+    }
+
+    /// Listening, still saying so when it is not the engine the user chose.
+    fn listening(&self) {
+        let notice = self.state.lock().unwrap().eleven_down.clone();
+        self.set_status("recording", notice);
+    }
+
+    fn give_up_eleven(&self, reason: &str) {
+        crate::warn!("session", "ElevenLabs given up, using the on-device model: {reason}");
+        self.state.lock().unwrap().eleven_down = Some(tv("ElevenLabs failed, now listening on this computer. {reason}", &[("reason", reason.to_string())]));
+    }
+
+    /// Opens the chosen engine; when that is ElevenLabs and it does not come up, the on-device one, so listening goes on.
     async fn open_socket(&self) -> Result<(), String> {
+        let Err(reason) = self.open_engine().await else { return Ok(()) };
+        if self.engine_key() == self.engine_choice().1 || self.status() == "idle" {
+            return Err(reason);
+        }
+        self.give_up_eleven(&reason);
+        self.open_engine().await
+    }
+
+    async fn open_engine(&self) -> Result<(), String> {
         let Some(me) = self.arc() else { return Err("gone".into()) };
         let (language, code) = self.engine_choice();
+        let key = self.engine_key();
+        let settings = self.deps.settings.get();
         let generation = {
             let mut st = self.state.lock().unwrap();
             if let Some(old) = st.socket.take() {
@@ -376,12 +416,13 @@ impl RecordingSession {
         });
         let socket: Arc<dyn TranscriptionSocket> = match &self.deps.create_socket {
             Some(create) => create(language, sink),
+            None if key != code => Arc::new(crate::eleven::ElevenSocket::new(crate::secret_box::open(&settings.eleven_key)?, sink)),
             None => Arc::new(LocalAsrSocket::new(language, self.deps.asr_model.clone().ok_or("no speech model")?, self.deps.refine.as_ref().and_then(|r| r.for_language(&code)), sink)),
         };
         {
             let mut st = self.state.lock().unwrap();
             st.socket = Some(socket.clone());
-            st.engine_key = code;
+            st.engine_key = key;
             st.opening = true;
         }
         let result = socket.connect().await;
@@ -395,7 +436,7 @@ impl RecordingSession {
         {
             let mut st = self.state.lock().unwrap();
             st.reconnects = 0;
-            st.notice = None;
+            st.notice = st.eleven_down.clone();
         }
         self.emit_state();
         Ok(())
@@ -408,6 +449,19 @@ impl RecordingSession {
         match event {
             SocketEvent::Transcript(e) => self.on_transcript(e),
             SocketEvent::Error(e) => crate::warn!("asr", "{e}"),
+            SocketEvent::Fatal(message) => {
+                // While starting, connect() returns the same and open_socket falls back; both sides may report it.
+                if self.status() == "connecting" || self.state.lock().unwrap().eleven_down.is_some() {
+                    return;
+                }
+                self.give_up_eleven(&message);
+                let Some(me) = self.arc() else { return };
+                tokio::spawn(async move {
+                    if let Err(e) = me.open_socket().await {
+                        me.set_status("paused", Some(e));
+                    }
+                });
+            }
             SocketEvent::Progress(p) => {
                 self.state.lock().unwrap().notice = Some(tv("Downloading the speech model, {percent}%. This happens once.", &[("percent", p.to_string())]));
                 self.emit_state();
@@ -610,6 +664,24 @@ mod tests {
         assert_eq!(meetings.list().len(), 1);
         assert_eq!(session.status(), "idle");
         assert!(!s.is_open());
+    }
+
+    #[tokio::test]
+    async fn elevenlabs_that_fails_is_replaced_and_said_so() {
+        let (session, socket, _m) = setup();
+        session.deps.settings.update(&json!({ "useElevenLabs": true, "elevenKey": "k" }));
+        session.start().await.unwrap();
+        let first = socket.lock().unwrap().clone().unwrap();
+        (first.sink)(SocketEvent::Fatal("out of credits".into()));
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let second = socket.lock().unwrap().clone().unwrap();
+        assert!(!first.is_open() && second.is_open());
+        assert_eq!(session.status(), "recording");
+        assert!(session.state()["notice"].as_str().unwrap().contains("out of credits"));
+        // A later state change keeps saying so.
+        session.pause();
+        session.resume();
+        assert!(!session.engine_key().contains("elevenlabs"));
     }
 
     #[tokio::test]

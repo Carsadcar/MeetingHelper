@@ -193,5 +193,20 @@
  "Discard": "Отхвърли",
  "Resize": "Преоразмеряване",
  "Job description": "Описание на позицията",
- "Paste the text of the job you are interviewing for.": "Поставете текста на позицията, за която е интервюто."
+ "Paste the text of the job you are interviewing for.": "Поставете текста на позицията, за която е интервюто.",
+ "Check": "Провери",
+ "ElevenLabs API key": "API ключ за ElevenLabs",
+ "ElevenLabs error: {detail}": "Грешка от ElevenLabs: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "Кредитите в ElevenLabs свършиха. Заредете или го изключете в настройките.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs отхвърли API ключа. Проверете го в настройките.",
+ "ElevenLabs speech recognition": "Разпознаване на реч от ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs работи. Оставащи кредити: {left} от {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs работи. За да виждате остатъка тук, дайте на ключа разрешение User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: първо приемете условията на elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "По-бързо. Звукът от срещата отива в ElevenLabs и се таксува на вашия ключ.",
+ "Key saved. Paste a new one to replace it.": "Ключът е запазен. Поставете нов, за да го замените.",
+ "Remove": "Премахни",
+ "Save an ElevenLabs key first.": "Първо запазете ключ за ElevenLabs.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs отказа, вече слушаме на този компютър. {reason}"
 }

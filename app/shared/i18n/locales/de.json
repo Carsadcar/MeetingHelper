@@ -193,5 +193,20 @@
  "Discard": "Verwerfen",
  "Resize": "Größe ändern",
  "Job description": "Stellenbeschreibung",
- "Paste the text of the job you are interviewing for.": "Füge den Text der Stelle ein, für die das Gespräch ist."
+ "Paste the text of the job you are interviewing for.": "Füge den Text der Stelle ein, für die das Gespräch ist.",
+ "Check": "Prüfen",
+ "ElevenLabs API key": "ElevenLabs-API-Schlüssel",
+ "ElevenLabs error: {detail}": "ElevenLabs-Fehler: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "Das ElevenLabs-Guthaben ist aufgebraucht. Lade es auf oder schalte den Dienst in den Einstellungen aus.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs hat den API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.",
+ "ElevenLabs speech recognition": "Spracherkennung von ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs funktioniert. Verbleibende Credits: {left} von {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs funktioniert. Um hier das Guthaben zu sehen, gib dem Schlüssel die Berechtigung User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: Akzeptiere zuerst die Bedingungen auf elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Schneller. Der Ton des Meetings geht an ElevenLabs und wird über deinen Schlüssel abgerechnet.",
+ "Key saved. Paste a new one to replace it.": "Schlüssel gespeichert. Zum Ersetzen einen neuen einfügen.",
+ "Remove": "Entfernen",
+ "Save an ElevenLabs key first.": "Speichere zuerst einen ElevenLabs-Schlüssel.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs ist ausgefallen, jetzt wird auf diesem Computer zugehört. {reason}"
 }

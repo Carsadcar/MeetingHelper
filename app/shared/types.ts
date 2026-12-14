@@ -217,6 +217,10 @@ export interface Settings {
   shortcuts: Shortcuts
   /** The user's own OpenAI-compatible endpoint; AI answers need it. */
   ownKey: OwnKey | null
+  /** Speech recognition by ElevenLabs on the user's key instead of on this computer. */
+  useElevenLabs: boolean
+  /** The ElevenLabs key, encrypted like the AI key; empty when none. */
+  elevenKey: string
 }
 
 export interface OwnKey {
@@ -396,12 +400,15 @@ export const DEFAULT_SETTINGS: Settings = {
   prompts: [DEFAULT_PROMPT],
   activePromptId: DEFAULT_PROMPT.id,
   shortcuts: DEFAULT_SHORTCUTS,
-  ownKey: null
+  ownKey: null,
+  useElevenLabs: false,
+  elevenKey: ""
 }
 
 /** Settings as seen by the renderer, plus resolved facts about the environment. */
-export interface SettingsView extends Omit<Settings, "ownKey"> {
+export interface SettingsView extends Omit<Settings, "ownKey" | "elevenKey"> {
   ownKey: OwnKeyView | null
+  hasElevenKey: boolean
   version: string
   platform: string
   /** The interface language in use: the system language when Meetingly speaks it, else English. */

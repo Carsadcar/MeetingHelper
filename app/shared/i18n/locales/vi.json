@@ -193,5 +193,20 @@
  "Discard": "Bỏ",
  "Resize": "Đổi kích thước",
  "Job description": "Mô tả công việc",
- "Paste the text of the job you are interviewing for.": "Dán nội dung tin tuyển dụng bạn đang phỏng vấn."
+ "Paste the text of the job you are interviewing for.": "Dán nội dung tin tuyển dụng bạn đang phỏng vấn.",
+ "Check": "Kiểm tra",
+ "ElevenLabs API key": "Khóa API ElevenLabs",
+ "ElevenLabs error: {detail}": "Lỗi ElevenLabs: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs đã hết tín dụng. Hãy nạp thêm hoặc tắt trong Cài đặt.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs từ chối khóa API. Hãy kiểm tra trong Cài đặt.",
+ "ElevenLabs speech recognition": "Nhận dạng giọng nói ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs hoạt động. Tín dụng còn lại: {left} trên {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs hoạt động. Để xem số dư tại đây, hãy cấp cho khóa quyền User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: trước tiên hãy chấp nhận điều khoản tại elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Nhanh hơn. Âm thanh cuộc họp được gửi đến ElevenLabs và tính phí vào khóa của bạn.",
+ "Key saved. Paste a new one to replace it.": "Đã lưu khóa. Dán khóa mới để thay thế.",
+ "Remove": "Xóa",
+ "Save an ElevenLabs key first.": "Hãy lưu khóa ElevenLabs trước.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs gặp lỗi, hiện đang nghe trên máy tính này. {reason}"
 }

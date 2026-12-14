@@ -193,5 +193,20 @@
  "Discard": "Zahodiť",
  "Resize": "Zmeniť veľkosť",
  "Job description": "Popis pozície",
- "Paste the text of the job you are interviewing for.": "Vložte text pozície, na ktorú idete na pohovor."
+ "Paste the text of the job you are interviewing for.": "Vložte text pozície, na ktorú idete na pohovor.",
+ "Check": "Overiť",
+ "ElevenLabs API key": "API kľúč ElevenLabs",
+ "ElevenLabs error: {detail}": "Chyba ElevenLabs: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "V ElevenLabs sa minuli kredity. Dobite ich alebo službu vypnite v nastaveniach.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs odmietol API kľúč. Skontrolujte ho v nastaveniach.",
+ "ElevenLabs speech recognition": "Rozpoznávanie reči ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs funguje. Zostáva kreditov: {left} z {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs funguje. Aby sa tu zobrazoval zostatok, udeľte kľúču oprávnenie User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: najprv prijmite podmienky na elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Rýchlejšie. Zvuk stretnutia sa posiela do ElevenLabs a účtuje sa na váš kľúč.",
+ "Key saved. Paste a new one to replace it.": "Kľúč uložený. Vložením nového ho nahradíte.",
+ "Remove": "Odstrániť",
+ "Save an ElevenLabs key first.": "Najprv uložte kľúč ElevenLabs.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs zlyhal, počúvame na tomto počítači. {reason}"
 }

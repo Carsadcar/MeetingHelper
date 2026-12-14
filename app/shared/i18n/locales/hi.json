@@ -193,5 +193,20 @@
  "Discard": "हटाएँ",
  "Resize": "आकार बदलें",
  "Job description": "नौकरी का विवरण",
- "Paste the text of the job you are interviewing for.": "जिस नौकरी के लिए इंटरव्यू है, उसका विवरण चिपकाएँ।"
+ "Paste the text of the job you are interviewing for.": "जिस नौकरी के लिए इंटरव्यू है, उसका विवरण चिपकाएँ।",
+ "Check": "जाँचें",
+ "ElevenLabs API key": "ElevenLabs API कुंजी",
+ "ElevenLabs error: {detail}": "ElevenLabs त्रुटि: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs के क्रेडिट खत्म हो गए। रीचार्ज करें या सेटिंग्स में इसे बंद करें।",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs ने API कुंजी अस्वीकार कर दी। सेटिंग्स में जाँचें।",
+ "ElevenLabs speech recognition": "ElevenLabs वाक् पहचान",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs काम कर रहा है। बचे क्रेडिट: {limit} में से {left}।",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs काम कर रहा है। यहाँ बचे क्रेडिट देखने के लिए कुंजी को User: Read अनुमति दें।",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: पहले elevenlabs.io पर शर्तें स्वीकार करें।",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "तेज़। मीटिंग का ऑडियो ElevenLabs को जाता है और शुल्क आपकी कुंजी पर लगता है।",
+ "Key saved. Paste a new one to replace it.": "कुंजी सहेजी गई। बदलने के लिए नई चिपकाएँ।",
+ "Remove": "हटाएँ",
+ "Save an ElevenLabs key first.": "पहले ElevenLabs कुंजी सहेजें।",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs विफल रहा, अब इसी कंप्यूटर पर सुना जा रहा है। {reason}"
 }

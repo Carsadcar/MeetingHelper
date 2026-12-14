@@ -19,6 +19,8 @@ pub struct TranscriptEvent {
 pub enum SocketEvent {
     Transcript(TranscriptEvent),
     Error(String),
+    /// The engine cannot go on and reconnecting would not help: listening pauses with this message.
+    Fatal(String),
     /// Percent of the speech model downloaded (first use only).
     Progress(u8),
     Close { code: i32, reason: String, by_us: bool },

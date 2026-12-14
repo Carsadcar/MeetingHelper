@@ -193,5 +193,20 @@
  "Discard": "Kassér",
  "Resize": "Skift størrelse",
  "Job description": "Stillingsopslag",
- "Paste the text of the job you are interviewing for.": "Indsæt teksten for den stilling, du skal til samtale om."
+ "Paste the text of the job you are interviewing for.": "Indsæt teksten for den stilling, du skal til samtale om.",
+ "Check": "Tjek",
+ "ElevenLabs API key": "ElevenLabs API-nøgle",
+ "ElevenLabs error: {detail}": "ElevenLabs-fejl: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs har ikke flere kreditter. Fyld op, eller slå det fra i Indstillinger.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs afviste API-nøglen. Tjek den i Indstillinger.",
+ "ElevenLabs speech recognition": "ElevenLabs talegenkendelse",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs virker. Kreditter tilbage: {left} af {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs virker. Giv nøglen tilladelsen User: Read for at se saldoen her.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: accepter vilkårene på elevenlabs.io først.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Hurtigere. Mødets lyd sendes til ElevenLabs og afregnes på din nøgle.",
+ "Key saved. Paste a new one to replace it.": "Nøglen er gemt. Indsæt en ny for at erstatte den.",
+ "Remove": "Fjern",
+ "Save an ElevenLabs key first.": "Gem først en ElevenLabs-nøgle.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs fejlede, nu lyttes der på denne computer. {reason}"
 }

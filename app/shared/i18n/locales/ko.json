@@ -193,5 +193,20 @@
  "Discard": "버리기",
  "Resize": "크기 조절",
  "Job description": "채용 공고",
- "Paste the text of the job you are interviewing for.": "면접 보는 직무의 공고 내용을 붙여넣으세요."
+ "Paste the text of the job you are interviewing for.": "면접 보는 직무의 공고 내용을 붙여넣으세요.",
+ "Check": "확인",
+ "ElevenLabs API key": "ElevenLabs API 키",
+ "ElevenLabs error: {detail}": "ElevenLabs 오류: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs 크레딧이 모두 소진되었습니다. 충전하거나 설정에서 끄세요.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs가 API 키를 거부했습니다. 설정에서 확인하세요.",
+ "ElevenLabs speech recognition": "ElevenLabs 음성 인식",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs가 작동합니다. 남은 크레딧: {limit} 중 {left}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs가 작동합니다. 여기서 잔액을 보려면 키에 User: Read 권한을 부여하세요.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: 먼저 elevenlabs.io에서 약관에 동의하세요.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "더 빠릅니다. 회의 음성이 ElevenLabs로 전송되며 내 키로 요금이 청구됩니다.",
+ "Key saved. Paste a new one to replace it.": "키가 저장되었습니다. 바꾸려면 새 키를 붙여넣으세요.",
+ "Remove": "삭제",
+ "Save an ElevenLabs key first.": "먼저 ElevenLabs 키를 저장하세요.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs에 문제가 생겨 이 컴퓨터에서 듣습니다. {reason}"
 }

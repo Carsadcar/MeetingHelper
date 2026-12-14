@@ -61,6 +61,10 @@ pub struct Settings {
     pub active_prompt_id: Option<String>,
     pub shortcuts: std::collections::BTreeMap<String, String>,
     pub own_key: Option<OwnKey>,
+    /// Speech recognition by ElevenLabs on the user's key instead of on this computer.
+    pub use_eleven_labs: bool,
+    /// Sealed like the AI key; empty when none.
+    pub eleven_key: String,
     /// Anything else in the file is kept as it was.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -150,7 +154,7 @@ pub fn normalize(s: &Value) -> Settings {
 
     let known = [
         "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "answerStyle",
-        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
+        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "useElevenLabs", "elevenKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
     ];
     // "cloud" (the old account and its token), "transcriptionEngine" and "keepMeetingsLocal" are dropped from old files.
     let extra = s.as_object().map(|o| o.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
@@ -172,6 +176,8 @@ pub fn normalize(s: &Value) -> Settings {
         active_prompt_id: Some(active_prompt_id),
         shortcuts,
         own_key,
+        use_eleven_labs: matches!(s.get("useElevenLabs"), Some(Value::Bool(true))),
+        eleven_key: string_or(s, "elevenKey", ""),
         extra,
     }
 }
@@ -273,6 +279,10 @@ impl SettingsStore {
             Some(k) => json!({ "baseUrl": k.base_url, "model": k.model, "hasKey": !k.key.is_empty(), "subscription": k.subscription }),
             None => Value::Null,
         };
+        v["hasElevenKey"] = json!(!s.eleven_key.is_empty());
+        if let Some(o) = v.as_object_mut() {
+            o.remove("elevenKey");
+        }
         v["version"] = json!(self.meta.version);
         v["platform"] = json!(self.meta.platform);
         v["uiLocale"] = json!(self.ui_locale());

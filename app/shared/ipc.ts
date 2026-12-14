@@ -100,6 +100,10 @@ export interface InvokeMap {
   "ownkey:clear": () => SettingsView
   /** True once after the tray asked for the own-key form (the panel takes it when it loads). */
   "ownkey:pending": () => boolean
+  /** Does the saved ElevenLabs key work now; says the credits left when the key may read them. */
+  "eleven:check": () => string
+  /** Check and save the ElevenLabs key and turn it on; an empty key removes it. */
+  "eleven:save": (key: string) => SettingsView
   /** Claude Code (the Claude plan): is it installed, and signed in. */
   "claude:status": () => ClaudeStatus
   /** Opens Claude Code's own sign-in in the browser and waits for it. */
@@ -187,6 +191,8 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "ownkey:save",
   "ownkey:clear",
   "ownkey:pending",
+  "eleven:check",
+  "eleven:save",
   "claude:status",
   "claude:login",
   "audio:start",

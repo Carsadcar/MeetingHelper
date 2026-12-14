@@ -193,5 +193,20 @@
  "Discard": "Видалити",
  "Resize": "Змінити розмір",
  "Job description": "Вакансія",
- "Paste the text of the job you are interviewing for.": "Вставте текст вакансії, на яку йде співбесіда."
+ "Paste the text of the job you are interviewing for.": "Вставте текст вакансії, на яку йде співбесіда.",
+ "Check": "Перевірити",
+ "ElevenLabs API key": "API-ключ ElevenLabs",
+ "ElevenLabs error: {detail}": "Помилка ElevenLabs: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "У ElevenLabs закінчилися кредити. Поповніть рахунок або вимкніть його в налаштуваннях.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs не прийняв API-ключ. Перевірте його в налаштуваннях.",
+ "ElevenLabs speech recognition": "Розпізнавання мовлення ElevenLabs",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs працює. Залишилося кредитів: {left} із {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs працює. Щоб бачити тут залишок, надайте ключу право User: Read.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: спочатку прийміть умови на elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Швидше. Звук зустрічі надсилається в ElevenLabs, оплата з вашого ключа.",
+ "Key saved. Paste a new one to replace it.": "Ключ збережено. Вставте новий, щоб замінити.",
+ "Remove": "Видалити",
+ "Save an ElevenLabs key first.": "Спочатку збережіть ключ ElevenLabs.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs відмовив, слухаємо на цьому комп’ютері. {reason}"
 }

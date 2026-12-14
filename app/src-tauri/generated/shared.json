@@ -278,7 +278,9 @@
       "moveUp": "CommandOrControl+Up",
       "moveDown": "CommandOrControl+Down"
     },
-    "ownKey": null
+    "ownKey": null,
+    "useElevenLabs": false,
+    "elevenKey": ""
   },
   "quickActions": [
     {
@@ -365,6 +367,8 @@
     "ownkey:save",
     "ownkey:clear",
     "ownkey:pending",
+    "eleven:check",
+    "eleven:save",
     "claude:status",
     "claude:login",
     "audio:start",

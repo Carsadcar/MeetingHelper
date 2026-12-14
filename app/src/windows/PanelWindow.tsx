@@ -884,6 +884,7 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
             <MicPicker value={settings.audioDeviceId} onChange={(id) => void update({ audioDeviceId: id })} className={PICK} />
           </SettingRow>
         )}
+        <ElevenLabs settings={settings} update={update} />
         <SettingRow label={t("Auto-answer")} hint={t("Answers questions heard in the meeting by itself.")}>
             <Select value={settings.autoAnswer} onChange={(e) => void update({ autoAnswer: e.target.value as AutoAnswerMode })} className={PICK} aria-label={t("Auto-answer")}>
               {(Object.keys(AUTO_ANSWER_LABELS) as AutoAnswerMode[]).map((m) => <option key={m} value={m}>{t(AUTO_ANSWER_LABELS[m])}</option>)}
@@ -915,6 +916,74 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
         </Button>
         <span className="min-w-0 flex-1 truncate text-center text-[10.5px] text-white/30" title={`Meetingly ${settings.version}`}>v{settings.version}</span>
       </div>
+    </div>
+  )
+}
+
+/** Speech recognition by ElevenLabs: the switch, the key, and whether it works now. */
+function ElevenLabs({ settings, update }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void> }) {
+  const [key, setKey] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const run = async (action: () => Promise<string | null>) => {
+    setBusy(true)
+    setStatus(null)
+    try {
+      const text = await action()
+      setStatus(text ? { ok: true, text } : null)
+    } catch (err) {
+      setStatus({ ok: false, text: invokeError(err) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  const check = () => run(() => api.invoke("eleven:check"))
+  const save = (value: string) =>
+    run(async () => {
+      await api.invoke("eleven:save", value)
+      setKey("")
+      return value ? api.invoke("eleven:check") : null
+    })
+
+  // Opening the settings with it on shows at once whether it still works.
+  useEffect(() => {
+    if (settings.useElevenLabs && settings.hasElevenKey) void check()
+  }, [])
+
+  return (
+    <div className="space-y-1 py-1.5">
+      <SettingRow label={t("ElevenLabs speech recognition")} hint={t("Faster. The meeting audio goes to ElevenLabs, billed to your key.")}>
+        <Toggle checked={settings.useElevenLabs && settings.hasElevenKey} onChange={(on) => void (settings.hasElevenKey ? update({ useElevenLabs: on }) : setStatus({ ok: false, text: t("Save an ElevenLabs key first.") }))} label={t("ElevenLabs speech recognition")} />
+      </SettingRow>
+      <form
+        className="flex items-center gap-1"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (key.trim()) void save(key.trim())
+        }}
+      >
+        <input
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder={settings.hasElevenKey ? t("Key saved. Paste a new one to replace it.") : t("ElevenLabs API key")}
+          aria-label={t("ElevenLabs API key")}
+          className="selectable min-w-0 flex-1 rounded border border-white/[0.12] bg-white/5 px-2 py-1 text-[11.5px] text-white placeholder:text-white/30 focus:border-white/35 focus:outline-none"
+        />
+        {key.trim() ? (
+          <Button type="submit" variant="secondary" size="sm" className="h-6 px-2 text-[11px]" disabled={busy}>{t("Save")}</Button>
+        ) : (
+          settings.hasElevenKey && (
+            <>
+              <Button type="button" variant="secondary" size="sm" className="h-6 px-2 text-[11px]" disabled={busy} onClick={() => void check()}>{t("Check")}</Button>
+              <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-[11px]" disabled={busy} onClick={() => void save("")}>{t("Remove")}</Button>
+            </>
+          )
+        )}
+      </form>
+      {busy && <p className="text-[11px] text-white/40">{t("Checking…")}</p>}
+      {status && <p className={cn("selectable text-[11px]", status.ok ? "text-emerald-300" : "text-rose-300")}>{status.text}</p>}
     </div>
   )
 }

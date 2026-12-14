@@ -193,5 +193,20 @@
  "Discard": "破棄",
  "Resize": "サイズ変更",
  "Job description": "求人内容",
- "Paste the text of the job you are interviewing for.": "面接を受ける求人の内容を貼り付けてください。"
+ "Paste the text of the job you are interviewing for.": "面接を受ける求人の内容を貼り付けてください。",
+ "Check": "確認",
+ "ElevenLabs API key": "ElevenLabs の API キー",
+ "ElevenLabs error: {detail}": "ElevenLabs のエラー: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs のクレジットがなくなりました。チャージするか、設定でオフにしてください。",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs が API キーを拒否しました。設定で確認してください。",
+ "ElevenLabs speech recognition": "ElevenLabs の音声認識",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs は使えます。残りクレジット: {left} / {limit}。",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs は使えます。ここで残高を見るには、キーに User: Read 権限を付けてください。",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: 先に elevenlabs.io で利用規約に同意してください。",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "より高速。会議の音声は ElevenLabs に送られ、あなたのキーに課金されます。",
+ "Key saved. Paste a new one to replace it.": "キーは保存済みです。置き換えるには新しいキーを貼り付けてください。",
+ "Remove": "削除",
+ "Save an ElevenLabs key first.": "先に ElevenLabs のキーを保存してください。",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs が使えないため、このコンピューターで聞き取っています。{reason}"
 }

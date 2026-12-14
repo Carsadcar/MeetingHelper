@@ -193,5 +193,20 @@
  "Discard": "Släng",
  "Resize": "Ändra storlek",
  "Job description": "Jobbannons",
- "Paste the text of the job you are interviewing for.": "Klistra in texten för tjänsten du intervjuas för."
+ "Paste the text of the job you are interviewing for.": "Klistra in texten för tjänsten du intervjuas för.",
+ "Check": "Kontrollera",
+ "ElevenLabs API key": "ElevenLabs API-nyckel",
+ "ElevenLabs error: {detail}": "ElevenLabs-fel: {detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs har slut på krediter. Fyll på eller stäng av det i Inställningar.",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs avvisade API-nyckeln. Kontrollera den i Inställningar.",
+ "ElevenLabs speech recognition": "ElevenLabs taligenkänning",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs fungerar. Krediter kvar: {left} av {limit}.",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs fungerar. Ge nyckeln behörigheten User: Read för att se saldot här.",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs: godkänn först villkoren på elevenlabs.io.",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "Snabbare. Mötets ljud skickas till ElevenLabs och debiteras din nyckel.",
+ "Key saved. Paste a new one to replace it.": "Nyckeln är sparad. Klistra in en ny för att byta.",
+ "Remove": "Ta bort",
+ "Save an ElevenLabs key first.": "Spara först en ElevenLabs-nyckel.",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs misslyckades, nu lyssnar den här datorn. {reason}"
 }

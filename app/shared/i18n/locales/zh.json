@@ -193,5 +193,20 @@
  "Discard": "丢弃",
  "Resize": "调整大小",
  "Job description": "职位描述",
- "Paste the text of the job you are interviewing for.": "粘贴你正在面试的职位内容。"
+ "Paste the text of the job you are interviewing for.": "粘贴你正在面试的职位内容。",
+ "Check": "检查",
+ "ElevenLabs API key": "ElevenLabs API 密钥",
+ "ElevenLabs error: {detail}": "ElevenLabs 错误：{detail}",
+ "ElevenLabs is out of credits. Top up, or turn it off in Settings.": "ElevenLabs 额度已用完。请充值，或在设置中关闭。",
+ "ElevenLabs rejected the API key. Check it in Settings.": "ElevenLabs 拒绝了 API 密钥。请在设置中检查。",
+ "ElevenLabs speech recognition": "ElevenLabs 语音识别",
+ "ElevenLabs works. Credits left: {left} of {limit}.": "ElevenLabs 可用。剩余额度：{left} / {limit}。",
+ "ElevenLabs works. To see the credits left here, give the key the User: Read permission.": "ElevenLabs 可用。如需在此查看余额，请为密钥授予 User: Read 权限。",
+ "ElevenLabs: accept its terms on elevenlabs.io first.": "ElevenLabs：请先在 elevenlabs.io 接受条款。",
+ "Faster. The meeting audio goes to ElevenLabs, billed to your key.": "更快。会议音频会发送到 ElevenLabs，费用计入你的密钥。",
+ "Key saved. Paste a new one to replace it.": "密钥已保存。粘贴新密钥即可替换。",
+ "Remove": "移除",
+ "Save an ElevenLabs key first.": "请先保存 ElevenLabs 密钥。",
+ "Anthropic": "Anthropic",
+ "ElevenLabs failed, now listening on this computer. {reason}": "ElevenLabs 出错，现在由本机聆听。{reason}"
 }
