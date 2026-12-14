@@ -9,6 +9,7 @@ import type {
   SessionState,
   OwnKeyInput,
   ClaudeStatus,
+  ShotsState,
   Settings,
   SettingsView,
   SuggestionsState,
@@ -70,6 +71,11 @@ export interface InvokeMap {
   /** Fractions of the screen. */
   "area:done": (part: { x: number; y: number; width: number; height: number }) => void
   "area:cancel": () => void
+  /** Set mode: screenshots are collected and sent together. */
+  "shots:state": () => ShotsState
+  "shots:mode": (on: boolean) => void
+  "shots:send": (text: string) => void
+  "shots:clear": () => void
 
   "suggestions:state": () => SuggestionsState
   /** Regenerate the suggestions from the conversation now. */
@@ -108,6 +114,7 @@ export interface EventMap {
   "chat:chunk": ChatChunk
   "chat:busy": boolean
   "chat:cleared": undefined
+  "shots:changed": ShotsState
   "suggestions:state": SuggestionsState
   "meetings:changed": undefined
   /** The tray asked for the own-key form. */
@@ -153,6 +160,10 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "area:open",
   "area:done",
   "area:cancel",
+  "shots:state",
+  "shots:mode",
+  "shots:send",
+  "shots:clear",
   "suggestions:state",
   "suggestions:refresh",
   "suggestions:use",
@@ -178,6 +189,7 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "chat:chunk",
   "chat:busy",
   "chat:cleared",
+  "shots:changed",
   "suggestions:state",
   "meetings:changed",
   "audio:levels",

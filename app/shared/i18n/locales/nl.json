@@ -167,5 +167,11 @@
  "Arrow cursor": "Pijlcursor",
  "The pointer stays an arrow over the app.": "De aanwijzer blijft boven de app een pijl.",
  "Analyze part of the screen": "Deel van het scherm analyseren",
- "Drag to select an area. Click or right-click to cancel.": "Sleep om een gebied te kiezen. Klik of rechtsklik om te annuleren."
+ "Drag to select an area. Click or right-click to cancel.": "Sleep om een gebied te kiezen. Klik of rechtsklik om te annuleren.",
+ "Send set": "Set versturen",
+ "Clear": "Wissen",
+ "The set is empty.": "De set is leeg.",
+ "Set mode: collect several screenshots and send them together": "Setmodus: verzamel meerdere schermafbeeldingen en verstuur ze samen",
+ "Leave set mode": "Setmodus verlaten",
+ "Set mode · screenshots: {n}": "Setmodus · schermafbeeldingen: {n}"
 }

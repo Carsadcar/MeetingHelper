@@ -68,22 +68,19 @@ fn prompt_text(turns: &[&Message]) -> String {
     }
 }
 
-/// The JSON line Claude Code reads on its input: the prompt, and the screenshot when there is one.
-fn input_line(text: &str, jpeg_base64: Option<&str>) -> String {
-    let mut content = vec![];
-    if let Some(data) = jpeg_base64 {
-        content.push(json!({ "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": data } }));
-    }
+/// The JSON line Claude Code reads on its input: the prompt, after the screenshots when there are any.
+fn input_line(text: &str, jpegs: &[String]) -> String {
+    let mut content: Vec<Value> = jpegs.iter().map(|data| json!({ "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": data } })).collect();
     content.push(json!({ "type": "text", "text": text }));
     json!({ "type": "user", "message": { "role": "user", "content": content } }).to_string()
 }
 
-pub async fn run(model: &str, messages: &[Message], jpeg_base64: Option<&str>, mut on_chunk: Option<OnChunk>, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError> {
+pub async fn run(model: &str, messages: &[Message], jpegs: &[String], mut on_chunk: Option<OnChunk>, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError> {
     let bin = find().ok_or_else(|| LlmError::message(t("Claude Code is not installed.")))?;
     let system: Vec<&str> = messages.iter().filter(|m| m.role == "system").map(|m| m.content.as_str()).collect();
     let turns: Vec<&Message> = messages.iter().filter(|m| m.role != "system").collect();
     // Low effort keeps spoken answers quick; a screenshot (a task, some code) is worth a little more thought.
-    let effort = if jpeg_base64.is_some() { "medium" } else { "low" };
+    let effort = if jpegs.is_empty() { "low" } else { "medium" };
     let mut child = command(&bin)
         .args(["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages"])
         .args(["--tools", "", "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands"])
@@ -94,7 +91,7 @@ pub async fn run(model: &str, messages: &[Message], jpeg_base64: Option<&str>, m
         .spawn()
         .map_err(|e| LlmError::message(e.to_string()))?;
     let mut stdin = child.stdin.take().ok_or_else(|| LlmError::message("no input"))?;
-    let line = input_line(&prompt_text(&turns), jpeg_base64);
+    let line = input_line(&prompt_text(&turns), jpegs);
     stdin.write_all(line.as_bytes()).await.map_err(|e| LlmError::message(e.to_string()))?;
     stdin.write_all(b"\n").await.map_err(|e| LlmError::message(e.to_string()))?;
     drop(stdin); // the end of the input tells it to answer and exit
@@ -153,10 +150,11 @@ mod tests {
 
     #[test]
     fn the_input_line_carries_the_screenshot_before_the_text() {
-        let v: Value = serde_json::from_str(&input_line("what is this", Some("AAAA"))).unwrap();
+        let v: Value = serde_json::from_str(&input_line("what is this", &["AAAA".to_string(), "BBBB".to_string()])).unwrap();
         assert_eq!(v["message"]["content"][0]["source"]["data"], "AAAA");
-        assert_eq!(v["message"]["content"][1]["text"], "what is this");
-        let v: Value = serde_json::from_str(&input_line("hi", None)).unwrap();
+        assert_eq!(v["message"]["content"][1]["source"]["data"], "BBBB");
+        assert_eq!(v["message"]["content"][2]["text"], "what is this");
+        let v: Value = serde_json::from_str(&input_line("hi", &[])).unwrap();
         assert_eq!(v["message"]["content"].as_array().unwrap().len(), 1);
     }
 }

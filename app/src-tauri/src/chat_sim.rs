@@ -64,7 +64,7 @@ impl Chat for Upstream {
         self.tokens.fetch_add(out.tokens, Ordering::SeqCst);
         Ok(out)
     }
-    async fn vision(&self, _b: &str, _p: &str, _s: Option<&str>) -> Result<LlmResult, LlmError> {
+    async fn vision(&self, _b: &[String], _p: &str, _s: Option<&str>) -> Result<LlmResult, LlmError> {
         Err(LlmError::message("not in the simulator"))
     }
     fn language_instruction(&self, _code: Option<&str>) -> String {

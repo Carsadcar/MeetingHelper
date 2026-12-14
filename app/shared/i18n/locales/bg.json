@@ -167,5 +167,11 @@
  "Arrow cursor": "Курсор стрелка",
  "The pointer stays an arrow over the app.": "Показалецът остава стрелка върху приложението.",
  "Analyze part of the screen": "Анализирай част от екрана",
- "Drag to select an area. Click or right-click to cancel.": "Плъзнете, за да изберете област. Щракнете или щракнете с десния бутон за отказ."
+ "Drag to select an area. Click or right-click to cancel.": "Плъзнете, за да изберете област. Щракнете или щракнете с десния бутон за отказ.",
+ "Send set": "Изпрати комплекта",
+ "Clear": "Изчисти",
+ "The set is empty.": "Комплектът е празен.",
+ "Set mode: collect several screenshots and send them together": "Режим комплект: съберете няколко снимки и ги изпратете заедно",
+ "Leave set mode": "Изход от режим комплект",
+ "Set mode · screenshots: {n}": "Режим комплект · снимки: {n}"
 }

@@ -167,5 +167,11 @@
  "Arrow cursor": "Nuolikohdistin",
  "The pointer stays an arrow over the app.": "Osoitin pysyy nuolena sovelluksen päällä.",
  "Analyze part of the screen": "Analysoi osa näytöstä",
- "Drag to select an area. Click or right-click to cancel.": "Valitse alue vetämällä. Peruuta napsauttamalla vasemmalla tai oikealla."
+ "Drag to select an area. Click or right-click to cancel.": "Valitse alue vetämällä. Peruuta napsauttamalla vasemmalla tai oikealla.",
+ "Send set": "Lähetä sarja",
+ "Clear": "Tyhjennä",
+ "The set is empty.": "Sarja on tyhjä.",
+ "Set mode: collect several screenshots and send them together": "Sarjatila: kerää useita kuvakaappauksia ja lähetä ne kerralla",
+ "Leave set mode": "Poistu sarjatilasta",
+ "Set mode · screenshots: {n}": "Sarjatila · kuvia: {n}"
 }

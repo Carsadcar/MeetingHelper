@@ -167,5 +167,11 @@
  "Arrow cursor": "Cursore a freccia",
  "The pointer stays an arrow over the app.": "Sopra l’app il puntatore resta una freccia.",
  "Analyze part of the screen": "Analizza una parte dello schermo",
- "Drag to select an area. Click or right-click to cancel.": "Trascina per selezionare un’area. Clic o clic destro per annullare."
+ "Drag to select an area. Click or right-click to cancel.": "Trascina per selezionare un’area. Clic o clic destro per annullare.",
+ "Send set": "Invia serie",
+ "Clear": "Svuota",
+ "The set is empty.": "La serie è vuota.",
+ "Set mode: collect several screenshots and send them together": "Modalità serie: raccogli più schermate e inviale insieme",
+ "Leave set mode": "Esci dalla modalità serie",
+ "Set mode · screenshots: {n}": "Modalità serie · schermate: {n}"
 }

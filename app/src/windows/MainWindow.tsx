@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { Camera, Captions, Check, Crop, EyeOff, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
+import { Camera, Captions, Check, Crop, EyeOff, Layers, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
 import { DEFAULT_SHORTCUTS } from "@shared/types"
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
-import { useElapsed, useFitWindow, useSessionState, useSettings, useWindowsState } from "@/lib/hooks"
+import { useElapsed, useFitWindow, useSessionState, useSettings, useShots, useWindowsState } from "@/lib/hooks"
 import type { PanelTab } from "@shared/types"
 import { Button } from "@/components/ui/button"
 import { Dot } from "@/components/ui/badge"
@@ -15,6 +15,7 @@ export function MainWindow() {
   const session = useSessionState()
   const windows = useWindowsState()
   const [settings] = useSettings()
+  const set = useShots()
   const KEYS = settings?.shortcuts ?? DEFAULT_SHORTCUTS
   const elapsed = useElapsed(session.startedAt)
   const [error, setError] = useState<string | null>(null)
@@ -108,6 +109,22 @@ export function MainWindow() {
         </Button>
         <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("area:open"))} title={t("Analyze part of the screen")}>
           <Crop className="h-4 w-4" />
+        </Button>
+        <Button
+          variant={set.on ? "secondary" : "ghost"}
+          size="icon"
+          className="relative"
+          onClick={() =>
+            run(async () => {
+              // The panel shows the set and its Send button.
+              if (!set.on) await api.invoke("panel:show", "answers")
+              await api.invoke("shots:mode", !set.on)
+            })
+          }
+          title={set.on ? t("Leave set mode") : t("Set mode: collect several screenshots and send them together")}
+        >
+          <Layers className="h-4 w-4" />
+          {set.on && <span className="absolute right-0.5 top-0.5 text-[9px] font-semibold text-sky-300">{set.count}</span>}
         </Button>
         {/* Settings for the next meeting open in the panel. */}
         <Button variant={showing("settings") ? "secondary" : "ghost"} size="icon" onClick={() => api.invoke("panel:toggle", "settings")} title={t("Settings")}>

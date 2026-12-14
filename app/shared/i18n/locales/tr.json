@@ -167,5 +167,11 @@
  "Arrow cursor": "Ok imleci",
  "The pointer stays an arrow over the app.": "İmleç uygulamanın üzerinde ok olarak kalır.",
  "Analyze part of the screen": "Ekranın bir bölümünü analiz et",
- "Drag to select an area. Click or right-click to cancel.": "Alan seçmek için sürükleyin. İptal için tıklayın veya sağ tıklayın."
+ "Drag to select an area. Click or right-click to cancel.": "Alan seçmek için sürükleyin. İptal için tıklayın veya sağ tıklayın.",
+ "Send set": "Seti gönder",
+ "Clear": "Temizle",
+ "The set is empty.": "Set boş.",
+ "Set mode: collect several screenshots and send them together": "Set modu: birkaç ekran görüntüsü toplayıp birlikte gönderin",
+ "Leave set mode": "Set modundan çık",
+ "Set mode · screenshots: {n}": "Set modu · görüntü: {n}"
 }

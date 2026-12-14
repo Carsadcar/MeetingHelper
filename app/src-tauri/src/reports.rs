@@ -163,7 +163,7 @@ We met.
 **DECISIONS:**
 - Hire".into(), tokens: 0 })
         }
-        async fn vision(&self, _b: &str, _p: &str, _s: Option<&str>) -> Result<crate::llm::LlmResult, crate::llm::LlmError> {
+        async fn vision(&self, _b: &[String], _p: &str, _s: Option<&str>) -> Result<crate::llm::LlmResult, crate::llm::LlmError> {
             unreachable!()
         }
         fn language_instruction(&self, _code: Option<&str>) -> String {

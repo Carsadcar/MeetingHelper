@@ -167,5 +167,11 @@
  "Arrow cursor": "箭头光标",
  "The pointer stays an arrow over the app.": "指针在应用上方始终保持箭头。",
  "Analyze part of the screen": "分析屏幕的一部分",
- "Drag to select an area. Click or right-click to cancel.": "拖动选择区域。单击或右键单击可取消。"
+ "Drag to select an area. Click or right-click to cancel.": "拖动选择区域。单击或右键单击可取消。",
+ "Send set": "发送集合",
+ "Clear": "清空",
+ "The set is empty.": "集合是空的。",
+ "Set mode: collect several screenshots and send them together": "集合模式：收集多张截图一起发送",
+ "Leave set mode": "退出集合模式",
+ "Set mode · screenshots: {n}": "集合模式 · 截图：{n}"
 }

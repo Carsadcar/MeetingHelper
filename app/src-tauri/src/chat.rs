@@ -33,6 +33,7 @@ const PROBE_FAILURES_BEFORE_NOTICE: u32 = 3;
 /// What the model replies, alone, when what it heard needs no answer.
 pub const SKIP_TOKEN: &str = "[no-answer]";
 
+const SET_PROMPT: &str = "These are several screenshots of the user's screen, in the order taken. Read them together as one thing.";
 const SCREENSHOT_PROMPT: &str = "This is the user's current screen. Describe what matters and help with it: if it shows a question or a task, answer or solve it directly; if it shows code, explain or fix it; otherwise summarize what is on screen briefly.";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -113,6 +114,9 @@ struct Fragment {
 #[derive(Default)]
 struct State {
     history: Vec<ChatMessage>,
+    /// Set mode: screenshots are collected instead of sent at once (base64 JPEG, in memory only).
+    collecting: bool,
+    shots: Vec<String>,
     /// A visible reply or screen analysis is in flight.
     busy: bool,
     /// An auto-answer check still deciding whether to answer. Invisible; a user action cancels it.
@@ -248,9 +252,12 @@ impl ChatService {
         {
             let mut st = self.state.lock().unwrap();
             st.history.clear();
+            st.shots.clear();
+            st.collecting = false;
             Self::reset_heard_locked(&mut st);
         }
         self.events.emit("cleared", &Value::Null);
+        self.emit_shots();
     }
 
     /// `prompt`, when given, is what the model gets while chat shows `text` (quick actions).
@@ -324,7 +331,103 @@ impl ChatService {
         true
     }
 
+    pub fn shot_count(&self) -> usize {
+        self.state.lock().unwrap().shots.len()
+    }
+
+    /// { on, count }: whether set mode is on, and how many screenshots are in the set.
+    pub fn shots_state(&self) -> Value {
+        let st = self.state.lock().unwrap();
+        json!({ "on": st.collecting, "count": st.shots.len() })
+    }
+
+    fn emit_shots(&self) {
+        self.events.emit("shots", &self.shots_state());
+    }
+
+    pub fn collecting(&self) -> bool {
+        self.state.lock().unwrap().collecting
+    }
+
+    /// Turning set mode off drops what was collected.
+    pub fn set_collecting(&self, on: bool) {
+        {
+            let mut st = self.state.lock().unwrap();
+            st.collecting = on;
+            if !on {
+                st.shots.clear();
+            }
+        }
+        self.emit_shots();
+    }
+
+    /// Takes a screenshot into the set.
+    async fn add_shot(self: Arc<Self>) -> Result<(), String> {
+        let restore = self.deps.hide_for_capture.as_ref().map(|h| h());
+        let shot = (self.deps.capture)().await;
+        if let Some(r) = restore {
+            r();
+        }
+        let shot = shot?;
+        self.state.lock().unwrap().shots.push(shot.base64);
+        self.emit_shots();
+        Ok(())
+    }
+
+    pub fn clear_shots(&self) {
+        self.state.lock().unwrap().shots.clear();
+        self.emit_shots();
+    }
+
+    /// Sends the whole set as one request, with what the user typed. A failed request keeps the set.
+    pub async fn send_shots(self: Arc<Self>, text: String) -> Result<Value, String> {
+        if self.is_busy() {
+            return Err(t("Wait for the current answer to finish."));
+        }
+        let shots = std::mem::take(&mut self.state.lock().unwrap().shots);
+        if shots.is_empty() {
+            return Err(t("The set is empty."));
+        }
+        self.emit_shots();
+        self.supersede_probe();
+        self.set_busy(true);
+        let typed = text.trim();
+        if !typed.is_empty() {
+            self.push(None, "user", "text", typed.to_string());
+        }
+        let ask = if typed.is_empty() { format!("{SET_PROMPT} {SCREENSHOT_PROMPT}") } else { format!("{SET_PROMPT} {typed}") };
+        let system = self.system_prompt();
+        let result = match self.deps.llm.vision(&shots, &ask, Some(&system)).await {
+            Ok(res) => {
+                let answer = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
+                self.push(None, "assistant", "screenshot", answer);
+                self.set_collecting(false);
+                Ok(json!({ "text": res.text, "tokens": res.tokens }))
+            }
+            Err(e) => {
+                let mut st = self.state.lock().unwrap();
+                let added = std::mem::replace(&mut st.shots, shots);
+                st.shots.extend(added);
+                drop(st);
+                self.emit_shots();
+                self.push(None, "assistant", "error", e.message.clone());
+                Err(e.message)
+            }
+        };
+        self.set_busy(false);
+        self.drain_soon();
+        result
+    }
+
+    /// The camera, the area selection and the shortcut all come here: sent at once, or collected in set mode.
     pub async fn screenshot(self: Arc<Self>, prompt: Option<String>) -> Result<Value, String> {
+        if self.collecting() {
+            if let Err(e) = self.clone().add_shot().await {
+                self.push(None, "assistant", "error", e.clone());
+                return Err(e);
+            }
+            return Ok(Value::Null);
+        }
         if self.is_busy() {
             return Err(t("Wait for the current answer to finish."));
         }
@@ -339,7 +442,7 @@ impl ChatService {
             let shot = shot?;
             let p = prompt.map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).unwrap_or_else(|| SCREENSHOT_PROMPT.to_string());
             let system = self.system_prompt();
-            let res = self.deps.llm.vision(&shot.base64, &p, Some(&system)).await.map_err(|e| e.message.clone())?;
+            let res = self.deps.llm.vision(std::slice::from_ref(&shot.base64), &p, Some(&system)).await.map_err(|e| e.message.clone())?;
             let text = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
             self.push(None, "assistant", "screenshot", text);
             Ok(json!({ "text": res.text, "tokens": res.tokens, "dimensions": format!("{}x{}", shot.width, shot.height) }))

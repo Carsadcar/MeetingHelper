@@ -204,6 +204,12 @@ export interface OwnKeyView {
   subscription: boolean
 }
 
+/** Set mode: whether it is on, and how many screenshots are collected. */
+export interface ShotsState {
+  on: boolean
+  count: number
+}
+
 export interface ClaudeStatus {
   installed: boolean
   loggedIn: boolean

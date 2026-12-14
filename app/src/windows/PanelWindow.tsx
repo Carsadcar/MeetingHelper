@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Camera, Check, CircleHelp, Copy, Crop, Eraser, FolderOpen, KeyRound, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
+import { Camera, Check, CircleHelp, Copy, Crop, Eraser, FolderOpen, KeyRound, Layers, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
 import {
   ANSWER_LENGTHS,
   AUDIO_SOURCE_LABELS,
@@ -25,7 +25,7 @@ import {
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
 import { useAudioCapture, useLiveTranscript, type Interim, type TranscriptLine } from "@/lib/capture"
-import { useEvent, useSessionState, useSettings, useSuggestions } from "@/lib/hooks"
+import { useEvent, useSessionState, useSettings, useShots, useSuggestions } from "@/lib/hooks"
 import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/audio"
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
@@ -279,6 +279,8 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
   const [busy, setBusy] = useState(false)
   const [input, setInput] = useState("")
   const [heard, setHeard] = useState<string | null>(null)
+  const set = useShots()
+  const shots = set.count
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -305,10 +307,11 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
   }, [history.length, stream?.text.length])
 
+  // With screenshots in the set, sending takes them along with whatever is typed.
   const send = (text: string) => {
-    if (!text.trim() || busy) return
+    if ((!text.trim() && !shots) || busy) return
     setInput("")
-    void api.invoke("chat:send", text)
+    void api.invoke(shots ? "shots:send" : "chat:send", text)
     inputRef.current?.focus()
   }
 
@@ -346,6 +349,18 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
 
       <KeyBar />
 
+      {set.on && (
+        <div className="flex items-center gap-1.5 border-t border-white/10 bg-sky-500/10 px-2.5 py-1 text-[11.5px] text-sky-100">
+          <span className="min-w-0 flex-1 truncate">{t("Set mode · screenshots: {n}", { n: shots })}</span>
+          <Button variant="primary" size="sm" className="h-6 px-2.5 text-[11px]" disabled={busy || !shots} onClick={() => send(input)}>
+            {t("Send set")}
+          </Button>
+          <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => void api.invoke("shots:clear")}>
+            {t("Clear")}
+          </Button>
+        </div>
+      )}
+
       <form
         className="flex items-center gap-1 border-t border-white/10 p-1.5"
         onSubmit={(e) => {
@@ -353,11 +368,14 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
           send(input)
         }}
       >
-        <Button type="button" variant="ghost" size="icon-sm" title={t("Analyze my screen")} disabled={busy} onClick={() => void api.invoke("chat:screenshot").catch(() => {})}>
+        <Button type="button" variant="ghost" size="icon-sm" title={t("Analyze my screen")} disabled={busy && !set.on} onClick={() => void api.invoke("chat:screenshot").catch(() => {})}>
           <Camera className="h-3.5 w-3.5" />
         </Button>
-        <Button type="button" variant="ghost" size="icon-sm" title={t("Analyze part of the screen")} disabled={busy} onClick={() => void api.invoke("area:open").catch(() => {})}>
+        <Button type="button" variant="ghost" size="icon-sm" title={t("Analyze part of the screen")} disabled={busy && !set.on} onClick={() => void api.invoke("area:open").catch(() => {})}>
           <Crop className="h-3.5 w-3.5" />
+        </Button>
+        <Button type="button" variant={set.on ? "secondary" : "ghost"} size="icon-sm" title={set.on ? t("Leave set mode") : t("Set mode: collect several screenshots and send them together")} onClick={() => void api.invoke("shots:mode", !set.on)}>
+          <Layers className="h-3.5 w-3.5" />
         </Button>
         <input
           ref={inputRef}
@@ -370,7 +388,7 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
         <Button type="button" variant="ghost" size="icon-sm" onClick={() => api.invoke("chat:clear")} title={t("Clear conversation")} disabled={history.length === 0}>
           <Eraser className="h-3.5 w-3.5" />
         </Button>
-        <Button type="submit" variant="primary" size="icon-sm" title={t("Send (Enter)")} disabled={busy || !input.trim()}>
+        <Button type="submit" variant="primary" size="icon-sm" title={t("Send (Enter)")} disabled={busy || (!input.trim() && !shots)}>
           <SendHorizontal className="h-3.5 w-3.5" />
         </Button>
       </form>

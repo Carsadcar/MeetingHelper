@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { EventChannel, EventMap } from "@shared/ipc"
-import type { SessionState, SettingsView, SuggestionsState, WindowsState } from "@shared/types"
+import type { SessionState, SettingsView, ShotsState, SuggestionsState, WindowsState } from "@shared/types"
 import { api } from "./api"
 
 /** Subscribe to a main-process event for the lifetime of the component. */
@@ -36,6 +36,16 @@ export function useSessionState(): SessionState {
     void api.invoke("session:state").then(setState)
   }, [])
   useEvent("session:state", setState)
+  return state
+}
+
+/** Set mode and how many screenshots are collected, the same in every window. */
+export function useShots(): ShotsState {
+  const [state, setState] = useState<ShotsState>({ on: false, count: 0 })
+  useEffect(() => {
+    void api.invoke("shots:state").then(setState)
+  }, [])
+  useEvent("shots:changed", setState)
   return state
 }
 

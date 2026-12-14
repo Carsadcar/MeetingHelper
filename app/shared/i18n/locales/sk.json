@@ -167,5 +167,11 @@
  "Arrow cursor": "Kurzor šípka",
  "The pointer stays an arrow over the app.": "Nad aplikáciou zostáva ukazovateľ šípkou.",
  "Analyze part of the screen": "Analyzovať časť obrazovky",
- "Drag to select an area. Click or right-click to cancel.": "Ťahaním vyberte oblasť. Kliknutím alebo pravým tlačidlom zrušíte."
+ "Drag to select an area. Click or right-click to cancel.": "Ťahaním vyberte oblasť. Kliknutím alebo pravým tlačidlom zrušíte.",
+ "Send set": "Odoslať sadu",
+ "Clear": "Vymazať",
+ "The set is empty.": "Sada je prázdna.",
+ "Set mode: collect several screenshots and send them together": "Režim sady: nazbierajte viac snímok a odošlite ich naraz",
+ "Leave set mode": "Ukončiť režim sady",
+ "Set mode · screenshots: {n}": "Režim sady · snímok: {n}"
 }

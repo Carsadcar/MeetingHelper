@@ -167,5 +167,11 @@
  "Arrow cursor": "Con trỏ mũi tên",
  "The pointer stays an arrow over the app.": "Con trỏ luôn là mũi tên khi ở trên ứng dụng.",
  "Analyze part of the screen": "Phân tích một phần màn hình",
- "Drag to select an area. Click or right-click to cancel.": "Kéo để chọn vùng. Nhấp hoặc nhấp chuột phải để hủy."
+ "Drag to select an area. Click or right-click to cancel.": "Kéo để chọn vùng. Nhấp hoặc nhấp chuột phải để hủy.",
+ "Send set": "Gửi bộ ảnh",
+ "Clear": "Xóa",
+ "The set is empty.": "Bộ đang trống.",
+ "Set mode: collect several screenshots and send them together": "Chế độ bộ ảnh: gom nhiều ảnh chụp màn hình và gửi cùng lúc",
+ "Leave set mode": "Thoát chế độ bộ ảnh",
+ "Set mode · screenshots: {n}": "Chế độ bộ ảnh · ảnh: {n}"
 }

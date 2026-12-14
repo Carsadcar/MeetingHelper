@@ -404,6 +404,8 @@ impl App {
         self.chat.events.on("chunk", move |c| w5.send("chat", "chat:chunk", c.clone()));
         let w6 = w.clone();
         self.chat.events.on("busy", move |b| w6.broadcast("chat:busy", b.clone()));
+        let shots = w.clone();
+        self.chat.events.on("shots", move |n| shots.broadcast("shots:changed", n.clone()));
         let w7 = w.clone();
         self.chat.events.on("cleared", move |_| w7.broadcast("chat:cleared", Value::Null));
         let handle = self.handle.clone();
@@ -638,7 +640,7 @@ impl App {
             }
             "chat:screenshot" => self.chat.clone().screenshot(arg(0).as_str().map(String::from)).await,
             "area:open" => {
-                if self.chat.is_busy() {
+                if self.chat.is_busy() && !self.chat.collecting() {
                     return Err(t("Wait for the current answer to finish."));
                 }
                 self.windows.open_area_picker()?;
@@ -662,6 +664,24 @@ impl App {
                     // Refused (busy) before capturing: the choice must not linger for the next full screenshot.
                     me.region.lock().unwrap().take();
                 });
+                ok
+            }
+            "shots:state" => Ok(self.chat.shots_state()),
+            "shots:mode" => {
+                self.chat.set_collecting(arg(0) == json!(true));
+                ok
+            }
+            "shots:send" => {
+                // Like chat:send: the answer arrives through events.
+                let chat = self.chat.clone();
+                let text = s(0);
+                tauri::async_runtime::spawn(async move {
+                    let _ = chat.send_shots(text).await;
+                });
+                ok
+            }
+            "shots:clear" => {
+                self.chat.clear_shots();
                 ok
             }
             "suggestions:state" => Ok(self.suggestions.state()),

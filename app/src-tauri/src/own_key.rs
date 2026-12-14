@@ -166,7 +166,7 @@ impl OwnKeyService {
         if status["loggedIn"] != true {
             return Err(t("Claude Code is not signed in: press Sign in in the key form."));
         }
-        crate::claude_code::run(&model, &[crate::llm::Message::new("user", "Reply with the word OK.")], None, None, None).await.map_err(|e| e.message)?;
+        crate::claude_code::run(&model, &[crate::llm::Message::new("user", "Reply with the word OK.")], &[], None, None).await.map_err(|e| e.message)?;
         self.settings.update(&json!({ "ownKey": { "baseUrl": base_url, "model": model, "key": "", "subscription": true } }));
         Ok(())
     }

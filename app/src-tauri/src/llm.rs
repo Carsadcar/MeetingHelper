@@ -112,7 +112,8 @@ pub type OnChunk = Box<dyn for<'a> FnMut(&'a str) + Send>;
 pub trait Chat: Send + Sync {
     /// Streams through `on_chunk` when given. `cancel` stops the request .
     async fn chat(&self, messages: Vec<Message>, on_chunk: Option<OnChunk>, task: Task, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError>;
-    async fn vision(&self, base64_jpeg: &str, prompt: &str, system: Option<&str>) -> Result<LlmResult, LlmError>;
+    /// One or more screenshots (base64 JPEG), in the order taken, with one question about them.
+    async fn vision(&self, jpegs: &[String], prompt: &str, system: Option<&str>) -> Result<LlmResult, LlmError>;
     fn language_instruction(&self, code: Option<&str>) -> String;
 }
 
@@ -215,7 +216,7 @@ impl Chat for Llm {
     async fn chat(&self, messages: Vec<Message>, mut on_chunk: Option<OnChunk>, _task: Task, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError> {
         let route = self.route()?;
         if route.claude {
-            return crate::claude_code::run(&route.model, &messages, None, on_chunk, cancel).await;
+            return crate::claude_code::run(&route.model, &messages, &[], on_chunk, cancel).await;
         }
         let mut body = if route.anthropic { anthropic_body(&route.model, &messages) } else { json!({ "model": route.model, "messages": messages }) };
         if route.anthropic {
@@ -269,17 +270,16 @@ impl Chat for Llm {
         Ok(out)
     }
 
-    async fn vision(&self, base64_jpeg: &str, prompt: &str, system: Option<&str>) -> Result<LlmResult, LlmError> {
+    async fn vision(&self, jpegs: &[String], prompt: &str, system: Option<&str>) -> Result<LlmResult, LlmError> {
         let route = self.route()?;
         if route.claude {
             let asked: Vec<Message> = system.map(|s| Message::new("system", s)).into_iter().chain([Message::new("user", prompt)]).collect();
-            return crate::claude_code::run(&route.model, &asked, Some(base64_jpeg), None, None).await;
+            return crate::claude_code::run(&route.model, &asked, jpegs, None, None).await;
         }
         if route.anthropic {
-            let mut body = json!({ "model": route.model, "max_tokens": MAX_TOKENS, "messages": [{ "role": "user", "content": [
-                { "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": base64_jpeg } },
-                { "type": "text", "text": prompt }
-            ]}] });
+            let mut content: Vec<Value> = jpegs.iter().map(|data| json!({ "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": data } })).collect();
+            content.push(json!({ "type": "text", "text": prompt }));
+            let mut body = json!({ "model": route.model, "max_tokens": MAX_TOKENS, "messages": [{ "role": "user", "content": content }] });
             set_effort(&mut body, &route.model, "medium");
             if let Some(s) = system {
                 body["system"] = json!(s);
@@ -292,10 +292,9 @@ impl Chat for Llm {
         if let Some(s) = system {
             messages.push(json!({ "role": "system", "content": s }));
         }
-        messages.push(json!({ "role": "user", "content": [
-            { "type": "text", "text": prompt },
-            { "type": "image_url", "image_url": { "url": format!("data:image/jpeg;base64,{base64_jpeg}") } }
-        ]}));
+        let mut content = vec![json!({ "type": "text", "text": prompt })];
+        content.extend(jpegs.iter().map(|data| json!({ "type": "image_url", "image_url": { "url": format!("data:image/jpeg;base64,{data}") } })));
+        messages.push(json!({ "role": "user", "content": content }));
         let mut body = json!({ "model": route.model, "messages": messages });
         if let Some(effort) = reasoning_for(&route.model) {
             body["reasoning_effort"] = json!(effort);

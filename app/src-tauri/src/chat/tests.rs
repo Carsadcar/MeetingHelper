@@ -19,6 +19,8 @@ struct Call {
 #[derive(Default)]
 struct Fake {
     calls: Mutex<Vec<Call>>,
+    seen: Mutex<Vec<(usize, String)>>,
+    vision_fails: AtomicBool,
     vision_text: Mutex<String>,
 }
 
@@ -32,7 +34,11 @@ impl Chat for Fake {
         self.calls.lock().unwrap().push(Call { heard, task, cancel, messages, tx: Some(tx), on_chunk });
         rx.await.unwrap_or_else(|_| Err(LlmError::message("dropped")))
     }
-    async fn vision(&self, _b: &str, _p: &str, _s: Option<&str>) -> Result<LlmResult, LlmError> {
+    async fn vision(&self, b: &[String], p: &str, _s: Option<&str>) -> Result<LlmResult, LlmError> {
+        self.seen.lock().unwrap().push((b.len(), p.to_string()));
+        if self.vision_fails.load(Ordering::SeqCst) {
+            return Err(LlmError::message("down"));
+        }
         Ok(LlmResult { text: self.vision_text.lock().unwrap().clone(), tokens: 10 })
     }
     fn language_instruction(&self, _code: Option<&str>) -> String {
@@ -565,6 +571,31 @@ async fn asks_nothing_when_the_plan_has_no_auto_answer() {
     h.hear("So, what is Kafka used for?");
     tick().await;
     assert_eq!(h.calls(), 1);
+}
+
+#[tokio::test]
+async fn a_set_of_screenshots_goes_as_one_request_and_is_kept_when_it_fails() {
+    let h = setup("off");
+    h.chat.set_collecting(true);
+    for _ in 0..12 {
+        h.chat.clone().screenshot(None).await.unwrap();
+    }
+    assert!(h.llm.seen.lock().unwrap().is_empty(), "collected, not sent");
+    h.llm.vision_fails.store(true, Ordering::SeqCst);
+    assert!(h.chat.clone().send_shots("solve it".into()).await.is_err());
+    assert_eq!(h.chat.shot_count(), 12, "kept for another try");
+    h.llm.vision_fails.store(false, Ordering::SeqCst);
+    h.chat.clone().send_shots("solve it".into()).await.unwrap();
+    assert_eq!(h.chat.shot_count(), 0);
+    assert!(!h.chat.collecting(), "set mode ends with the send");
+    let seen = h.llm.seen.lock().unwrap().clone();
+    assert_eq!(seen.last().unwrap().0, 12, "no limit on the set");
+    assert!(seen.last().unwrap().1.ends_with("solve it"));
+    assert!(h.chat.clone().send_shots(String::new()).await.is_err(), "nothing to send");
+    h.chat.set_collecting(true);
+    h.chat.clone().screenshot(None).await.unwrap();
+    h.chat.set_collecting(false);
+    assert_eq!(h.chat.shot_count(), 0, "leaving set mode drops the set");
 }
 
 fn msg(role: &str, text: &str, kind: &str) -> ChatMessage {

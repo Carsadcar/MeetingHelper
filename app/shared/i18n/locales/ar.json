@@ -167,5 +167,11 @@
  "Arrow cursor": "مؤشر على شكل سهم",
  "The pointer stays an arrow over the app.": "يبقى المؤشر سهمًا فوق التطبيق.",
  "Analyze part of the screen": "تحليل جزء من الشاشة",
- "Drag to select an area. Click or right-click to cancel.": "اسحب لتحديد منطقة. انقر أو انقر بالزر الأيمن للإلغاء."
+ "Drag to select an area. Click or right-click to cancel.": "اسحب لتحديد منطقة. انقر أو انقر بالزر الأيمن للإلغاء.",
+ "Send set": "إرسال المجموعة",
+ "Clear": "مسح",
+ "The set is empty.": "المجموعة فارغة.",
+ "Set mode: collect several screenshots and send them together": "وضع المجموعة: اجمع عدة لقطات وأرسلها معًا",
+ "Leave set mode": "الخروج من وضع المجموعة",
+ "Set mode · screenshots: {n}": "وضع المجموعة · اللقطات: {n}"
 }

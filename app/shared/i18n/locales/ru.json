@@ -167,5 +167,11 @@
  "Arrow cursor": "Курсор-стрелка",
  "The pointer stays an arrow over the app.": "Над приложением курсор всегда остаётся стрелкой.",
  "Analyze part of the screen": "Проанализировать часть экрана",
- "Drag to select an area. Click or right-click to cancel.": "Выделите область мышью. Клик или правый клик — отмена."
+ "Drag to select an area. Click or right-click to cancel.": "Выделите область мышью. Клик или правый клик — отмена.",
+ "Send set": "Отправить набор",
+ "Clear": "Очистить",
+ "The set is empty.": "Набор пуст.",
+ "Set mode: collect several screenshots and send them together": "Режим набора: собрать несколько снимков и отправить вместе",
+ "Leave set mode": "Выйти из режима набора",
+ "Set mode · screenshots: {n}": "Режим набора · снимков: {n}"
 }

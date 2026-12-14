@@ -167,5 +167,11 @@
  "Arrow cursor": "Pilemarkør",
  "The pointer stays an arrow over the app.": "Markøren forbliver en pil over appen.",
  "Analyze part of the screen": "Analyser en del af skærmen",
- "Drag to select an area. Click or right-click to cancel.": "Træk for at vælge et område. Klik eller højreklik for at annullere."
+ "Drag to select an area. Click or right-click to cancel.": "Træk for at vælge et område. Klik eller højreklik for at annullere.",
+ "Send set": "Send sæt",
+ "Clear": "Ryd",
+ "The set is empty.": "Sættet er tomt.",
+ "Set mode: collect several screenshots and send them together": "Sættilstand: saml flere skærmbilleder og send dem samlet",
+ "Leave set mode": "Forlad sættilstand",
+ "Set mode · screenshots: {n}": "Sættilstand · skærmbilleder: {n}"
 }

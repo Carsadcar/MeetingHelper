@@ -167,5 +167,11 @@
  "Arrow cursor": "화살표 커서",
  "The pointer stays an arrow over the app.": "앱 위에서 포인터가 화살표로 유지됩니다.",
  "Analyze part of the screen": "화면 일부 분석",
- "Drag to select an area. Click or right-click to cancel.": "드래그하여 영역을 선택하세요. 클릭 또는 우클릭하면 취소됩니다."
+ "Drag to select an area. Click or right-click to cancel.": "드래그하여 영역을 선택하세요. 클릭 또는 우클릭하면 취소됩니다.",
+ "Send set": "묶음 보내기",
+ "Clear": "비우기",
+ "The set is empty.": "묶음이 비어 있습니다.",
+ "Set mode: collect several screenshots and send them together": "묶음 모드: 여러 스크린샷을 모아 한 번에 보내기",
+ "Leave set mode": "묶음 모드 끝내기",
+ "Set mode · screenshots: {n}": "묶음 모드 · 스크린샷: {n}"
 }
