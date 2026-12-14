@@ -28,6 +28,9 @@ pub struct OwnKey {
     pub model: String,
     /// "enc:<base64>" sealed with the OS keychain, or empty for local endpoints without keys.
     pub key: String,
+    /// Answer through the user's own Claude Code (their Claude plan) instead of an API key.
+    #[serde(default)]
+    pub subscription: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -123,7 +126,7 @@ pub fn normalize(s: &Value) -> Settings {
         if !HTTP.is_match(base) || model.is_empty() {
             return None;
         }
-        Some(OwnKey { base_url: base.into(), model: model.into(), key: k.get("key").and_then(Value::as_str).unwrap_or("").into() })
+        Some(OwnKey { base_url: base.into(), model: model.into(), key: k.get("key").and_then(Value::as_str).unwrap_or("").into(), subscription: k.get("subscription") == Some(&Value::Bool(true)) })
     });
     let lang = |key: &str| {
         let v = string_or(s, key, "en");
@@ -254,7 +257,7 @@ impl SettingsStore {
         let s = self.get();
         let mut v = serde_json::to_value(&s).unwrap_or_default();
         v["ownKey"] = match &s.own_key {
-            Some(k) => json!({ "baseUrl": k.base_url, "model": k.model, "hasKey": !k.key.is_empty() }),
+            Some(k) => json!({ "baseUrl": k.base_url, "model": k.model, "hasKey": !k.key.is_empty(), "subscription": k.subscription }),
             None => Value::Null,
         };
         v["version"] = json!(self.meta.version);
@@ -403,7 +406,7 @@ mod tests {
         s.update(&json!({ "cloud": { "token": "secret" }, "ownKey": { "baseUrl": "https://x/v1", "model": "m", "key": "enc:abc" } }));
         let v = s.view();
         assert!(v.get("cloud").is_none());
-        assert_eq!(v["ownKey"], json!({ "baseUrl": "https://x/v1", "model": "m", "hasKey": true }));
+        assert_eq!(v["ownKey"], json!({ "baseUrl": "https://x/v1", "model": "m", "hasKey": true, "subscription": false }));
         assert_eq!(v["uiLocale"], "ru");
         assert!(!v.to_string().contains("secret") && !v.to_string().contains("enc:abc"));
     }

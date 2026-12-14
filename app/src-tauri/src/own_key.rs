@@ -20,6 +20,20 @@ pub fn host_of(url: &str) -> String {
     reqwest::Url::parse(url).ok().and_then(|u| u.host_str().map(|h| match u.port() { Some(p) => format!("{h}:{p}"), None => h.to_string() })).unwrap_or_else(|| url.to_string())
 }
 
+/// Anthropic's own API (Messages), not an OpenAI-compatible one.
+pub fn is_anthropic(base_url: &str) -> bool {
+    host_of(base_url) == "api.anthropic.com"
+}
+
+/// Anthropic's answer when the key is fine but the account has no credits.
+fn is_empty_balance(detail: &str) -> bool {
+    detail.to_lowercase().contains("credit balance is too low")
+}
+
+pub fn anthropic_auth(req: reqwest::RequestBuilder, key: &str) -> reqwest::RequestBuilder {
+    req.header("x-api-key", key).header("anthropic-version", "2023-06-01")
+}
+
 /// gpt-5.x and o-series models think before answering; low effort keeps answers fast. Other models reject it.
 pub fn reasoning_for(model: &str) -> Option<&'static str> {
     static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(gpt-5|o[1-9])").unwrap());
@@ -49,6 +63,9 @@ pub struct OwnKeyInput {
     pub key: String,
     #[serde(default)]
     pub model: Option<String>,
+    /// Through the user's Claude Code (their Claude plan): no key.
+    #[serde(default)]
+    pub subscription: bool,
 }
 
 pub struct OwnKeyService {
@@ -76,7 +93,9 @@ impl OwnKeyService {
         let base = normalize_base_url(&input.base_url);
         let key = self.key_for(&input)?;
         let mut req = self.http.get(format!("{base}/models")).timeout(Duration::from_secs(15));
-        if !key.is_empty() {
+        if is_anthropic(&base) {
+            req = anthropic_auth(req, &key);
+        } else if !key.is_empty() {
             req = req.bearer_auth(&key);
         }
         let res = req.send().await.map_err(|e| describe_own_key_error(None, &e.to_string(), &base, "").message)?;
@@ -102,17 +121,23 @@ impl OwnKeyService {
         if model.is_empty() {
             return Err(t("Choose a model."));
         }
+        if input.subscription {
+            return self.save_subscription(base_url, model).await;
+        }
         let key = self.key_for(&input)?;
         // Seal before the billable check: an unavailable keychain must not leave the secret in plain text.
         let stored = if key.is_empty() { String::new() } else { crate::secret_box::seal(&key)? };
-        let mut body = json!({ "model": model, "messages": [{ "role": "user", "content": "Reply with the word OK." }] });
-        if let Some(effort) = reasoning_for(&model) {
+        let anthropic = is_anthropic(&base_url);
+        let ask = [crate::llm::Message::new("user", "Reply with the word OK.")];
+        let mut body = if anthropic { crate::llm::anthropic_body(&model, &ask) } else { json!({ "model": model, "messages": ask }) };
+        if anthropic {
+            body["max_tokens"] = json!(16);
+        } else if let Some(effort) = reasoning_for(&model) {
             body["reasoning_effort"] = json!(effort);
         }
-        let res = self
-            .http
-            .post(format!("{base_url}/chat/completions"))
-            .bearer_auth(if key.is_empty() { "none" } else { &key })
+        let req = self.http.post(format!("{base_url}/{}", if anthropic { "messages" } else { "chat/completions" }));
+        let req = if anthropic { anthropic_auth(req, &key) } else { req.bearer_auth(if key.is_empty() { "none" } else { &key }) };
+        let res = req
             .timeout(Duration::from_secs(30))
             .json(&body)
             .send()
@@ -122,9 +147,27 @@ impl OwnKeyService {
             let status = res.status().as_u16();
             let text = res.text().await.unwrap_or_default();
             let detail = serde_json::from_str::<Value>(&text).ok().and_then(|v| v["error"]["message"].as_str().map(String::from)).unwrap_or(text);
-            return Err(describe_own_key_error(Some(status), &detail, &base_url, &model).message);
+            // An empty balance still proves the key was accepted: save it, answers work once credits are added.
+            if !(anthropic && is_empty_balance(&detail)) {
+                return Err(describe_own_key_error(Some(status), &detail, &base_url, &model).message);
+            }
+            crate::warn!("own-key", "saved without a working check: {detail}");
         }
         self.settings.update(&json!({ "ownKey": { "baseUrl": base_url, "model": model, "key": stored } }));
+        Ok(())
+    }
+
+    /// Claude Code must be there and signed in; one tiny request then checks the model name.
+    async fn save_subscription(&self, base_url: String, model: String) -> Result<(), String> {
+        let status = crate::claude_code::status().await;
+        if status["installed"] != true {
+            return Err(t("Claude Code is not installed."));
+        }
+        if status["loggedIn"] != true {
+            return Err(t("Claude Code is not signed in: press Sign in in the key form."));
+        }
+        crate::claude_code::run(&model, &[crate::llm::Message::new("user", "Reply with the word OK.")], None, None, None).await.map_err(|e| e.message)?;
+        self.settings.update(&json!({ "ownKey": { "baseUrl": base_url, "model": model, "key": "", "subscription": true } }));
         Ok(())
     }
 
@@ -141,6 +184,18 @@ mod tests {
     fn base_urls_as_people_paste_them() {
         assert_eq!(normalize_base_url(" https://api.openai.com/v1/chat/completions/ "), "https://api.openai.com/v1");
         assert_eq!(host_of("http://localhost:11434/v1"), "localhost:11434");
+    }
+
+    #[test]
+    fn an_empty_balance_is_told_from_a_bad_key() {
+        assert!(is_empty_balance("Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing"));
+        assert!(!is_empty_balance("invalid x-api-key"));
+    }
+
+    #[test]
+    fn anthropic_is_told_by_its_address() {
+        assert!(is_anthropic("https://api.anthropic.com/v1"));
+        assert!(!is_anthropic("https://openrouter.ai/api/v1") && !is_anthropic("http://localhost:11434/v1"));
     }
 
     #[test]

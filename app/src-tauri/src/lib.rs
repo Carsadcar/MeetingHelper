@@ -6,6 +6,7 @@ pub mod asr;
 pub mod asr_model;
 pub mod audio_capture;
 pub mod chat;
+pub mod claude_code;
 mod chat_sim;
 pub mod events;
 pub mod i18n;

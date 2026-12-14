@@ -151,5 +151,17 @@
  "Key points": "Ключові пункти",
  "Next steps": "Наступні кроки",
  "Summary": "Звіт",
- "Topics": "Теми"
+ "Topics": "Теми",
+ "Check again": "Перевірити знову",
+ "Claude Code did not answer in time.": "Claude Code не відповів вчасно.",
+ "Claude Code is not installed.": "Claude Code не встановлено.",
+ "Claude Code is not installed. Install it from claude.com/claude-code, then check again.": "Claude Code не встановлено. Встановіть його з claude.com/claude-code і перевірте знову.",
+ "Claude Code is not signed in: press Sign in in the key form.": "Вхід у Claude Code не виконано: натисніть «Увійти» у формі ключа.",
+ "Claude Code stopped without an answer.": "Claude Code зупинився без відповіді.",
+ "Claude subscription: {model}": "Підписка Claude: {model}",
+ "Not signed in to Claude Code.": "Вхід у Claude Code не виконано.",
+ "Sign in": "Увійти",
+ "Signed in to Claude Code.": "Вхід у Claude Code виконано.",
+ "Use my Claude subscription (Claude Code)": "Використовувати мою підписку Claude (через Claude Code)",
+ "Waiting for the sign-in in your browser…": "Очікування входу в браузері…"
 }

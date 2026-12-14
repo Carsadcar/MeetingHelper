@@ -654,6 +654,8 @@ impl App {
                 self.own_key.clear();
                 Ok(self.settings.view())
             }
+            "claude:status" => Ok(crate::claude_code::status().await),
+            "claude:login" => crate::claude_code::login().await,
             "ownkey:pending" => Ok(json!(self.own_key_pending.swap(false, Ordering::SeqCst))),
             other => Err(format!("Unknown IPC channel: {other}")),
         }

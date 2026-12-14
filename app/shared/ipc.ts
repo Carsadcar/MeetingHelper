@@ -8,6 +8,7 @@ import type {
   ScreenshotResult,
   SessionState,
   OwnKeyInput,
+  ClaudeStatus,
   Settings,
   SettingsView,
   SuggestionsState,
@@ -78,6 +79,10 @@ export interface InvokeMap {
   "ownkey:clear": () => SettingsView
   /** True once after the tray asked for the own-key form (the panel takes it when it loads). */
   "ownkey:pending": () => boolean
+  /** Claude Code (the Claude plan): is it installed, and signed in. */
+  "claude:status": () => ClaudeStatus
+  /** Opens Claude Code's own sign-in in the browser and waits for it. */
+  "claude:login": () => ClaudeStatus
 
   /** Rust app only: audio is captured natively; the panel starts and stops it and gets levels (audio:levels). */
   "audio:start": (opts: { source: string; deviceId: string }) => { warnings: string[] }
@@ -147,6 +152,8 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "ownkey:save",
   "ownkey:clear",
   "ownkey:pending",
+  "claude:status",
+  "claude:login",
   "audio:start",
   "audio:stop",
   "audio:devices"

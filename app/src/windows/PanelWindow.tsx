@@ -13,6 +13,7 @@ import {
   type AudioSource,
   type AutoAnswerMode,
   type ChatChunk,
+  type ClaudeStatus,
   type ChatMessage,
   type LanguageCode,
   type OwnKeyView,
@@ -393,7 +394,7 @@ function KeyBar() {
       <div className="flex items-center gap-1.5 border-t border-white/10 px-2.5 py-1 text-[11px] text-white/45">
         <KeyRound className="h-3 w-3 shrink-0" />
         <span className="min-w-0 flex-1 truncate" title={settings.ownKey.baseUrl}>
-          {t("Your own key: {model} at {host}", { model: settings.ownKey.model, host: hostOf(settings.ownKey.baseUrl) })}
+          {settings.ownKey.subscription ? t("Claude subscription: {model}", { model: settings.ownKey.model }) : t("Your own key: {model} at {host}", { model: settings.ownKey.model, host: hostOf(settings.ownKey.baseUrl) })}
         </span>
         <button type="button" className="font-medium text-sky-300 hover:text-sky-200" onClick={() => setOwnKeyForm(true)}>
           {t("Change")}
@@ -413,6 +414,9 @@ function KeyBar() {
     </div>
   )
 }
+
+/** The names Claude Code takes for the three model families; it picks the newest of each. */
+const PLAN_MODELS = ["haiku", "sonnet", "opus"]
 
 function hostOf(url: string): string {
   try {
@@ -440,6 +444,11 @@ function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose:
   const [modelsNote, setModelsNote] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [subscription, setSubscription] = useState(current?.subscription ?? false)
+  const [claude, setClaude] = useState<ClaudeStatus | null>(null)
+  const [signingIn, setSigningIn] = useState(false)
+  const isAnthropic = baseUrl.includes("api.anthropic.com")
+  const viaPlan = subscription && isAnthropic
   const keepsSavedKey = Boolean(current?.hasKey && current.baseUrl === baseUrl.trim().replace(/\/+$/, ""))
 
   const loadModels = async (url = baseUrl, apiKey = key) => {
@@ -455,14 +464,28 @@ function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose:
     }
   }
   useEffect(() => {
-    if (current) void loadModels()
+    if (current && !current.subscription) void loadModels()
   }, [])
+  // The sign-in belongs to Claude Code, not to Meetingly: ask it whether the user is signed in.
+  useEffect(() => {
+    if (viaPlan) void api.invoke("claude:status").then(setClaude).catch(() => setClaude(null))
+  }, [viaPlan])
+  const signIn = async () => {
+    setSigningIn(true)
+    try {
+      setClaude(await api.invoke("claude:login"))
+    } catch (err) {
+      setError(invokeError(err))
+    } finally {
+      setSigningIn(false)
+    }
+  }
 
   const save = async () => {
     setSaving(true)
     setError(null)
     try {
-      await api.invoke("ownkey:save", { baseUrl, key, model })
+      await api.invoke("ownkey:save", { baseUrl, key: viaPlan ? "" : key, model, subscription: viaPlan })
       onClose()
     } catch (err) {
       setError(invokeError(err))
@@ -492,6 +515,7 @@ function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose:
               onClick={() => {
                 setBaseUrl(p.baseUrl)
                 setModels([])
+                if (!/anthropic/i.test(p.baseUrl)) setSubscription(false)
                 void loadModels(p.baseUrl)
               }}
             >
@@ -503,19 +527,64 @@ function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose:
       <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
         <label htmlFor="own-url" className="text-white/50">{t("API address")}</label>
         <input id="own-url" className={field} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} onBlur={() => void loadModels()} spellCheck={false} />
-        <label htmlFor="own-key" className="text-white/50">{t("API key")}</label>
-        <input
-          id="own-key"
-          type="password"
-          className={field}
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          onBlur={() => void loadModels()}
-          placeholder={keepsSavedKey ? t("Saved. Leave empty to keep it.") : t("Not needed for Ollama")}
-          autoComplete="off"
-        />
+        {isAnthropic && (
+          <label className="col-span-2 flex cursor-pointer items-center gap-1.5 text-white/70">
+            <input
+              type="checkbox"
+              checked={subscription}
+              onChange={(e) => {
+                setSubscription(e.target.checked)
+                if (e.target.checked && !PLAN_MODELS.includes(model) && !model.startsWith("claude-")) setModel("sonnet")
+              }}
+            />
+            {t("Use my Claude subscription (Claude Code)")}
+          </label>
+        )}
+        {viaPlan ? (
+          <div className="col-span-2 text-[11px] text-white/60">
+            {claude === null ? null : !claude.installed ? (
+              <span className="text-amber-200">{t("Claude Code is not installed. Install it from claude.com/claude-code, then check again.")}</span>
+            ) : claude.loggedIn ? (
+              <span className="text-emerald-300">{t("Signed in to Claude Code.")}</span>
+            ) : (
+              <span className="text-amber-200">{t("Not signed in to Claude Code.")}</span>
+            )}
+            <span className="ml-2 inline-flex gap-1 align-middle">
+              {claude?.installed && !claude.loggedIn && (
+                <Button type="button" variant="primary" size="sm" className="h-5 px-2 text-[10.5px]" disabled={signingIn} onClick={() => void signIn()}>
+                  {signingIn ? t("Waiting for the sign-in in your browser…") : t("Sign in")}
+                </Button>
+              )}
+              <Button type="button" variant="ghost" size="sm" className="h-5 px-2 text-[10.5px]" onClick={() => void api.invoke("claude:status").then(setClaude).catch(() => {})}>
+                {t("Check again")}
+              </Button>
+            </span>
+          </div>
+        ) : (
+          <>
+            <label htmlFor="own-key" className="text-white/50">{t("API key")}</label>
+            <input
+              id="own-key"
+              type="password"
+              className={field}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              onBlur={() => void loadModels()}
+              placeholder={keepsSavedKey ? t("Saved. Leave empty to keep it.") : t("Not needed for Ollama")}
+              autoComplete="off"
+            />
+          </>
+        )}
         <label htmlFor="own-model" className="text-white/50">{t("Model")}</label>
-        <input id="own-model" className={field} value={model} onChange={(e) => setModel(e.target.value)} list="own-models" placeholder={t("Pick or type a model")} spellCheck={false} />
+        {viaPlan ? (
+          <select id="own-model" className={field} value={model} onChange={(e) => setModel(e.target.value)}>
+            {[...new Set([...PLAN_MODELS, model])].map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
+        ) : (
+          <input id="own-model" className={field} value={model} onChange={(e) => setModel(e.target.value)} list="own-models" placeholder={t("Pick or type a model")} spellCheck={false} />
+        )}
         <datalist id="own-models">
           {models.map((m) => (
             <option key={m} value={m} />
@@ -529,7 +598,7 @@ function OwnKeyForm({ current, onClose }: { current: OwnKeyView | null; onClose:
         <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={onClose}>
           {t("Cancel")}
         </Button>
-        <Button type="submit" variant="primary" size="sm" className="h-6 px-2.5 text-[11px]" disabled={saving || !model.trim() || !baseUrl.trim()}>
+        <Button type="submit" variant="primary" size="sm" className="h-6 px-2.5 text-[11px]" disabled={saving || !model.trim() || !baseUrl.trim() || (viaPlan && !claude?.loggedIn)}>
           {saving ? t("Checking…") : t("Save")}
         </Button>
       </div>

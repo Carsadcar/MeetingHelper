@@ -189,6 +189,8 @@ export interface OwnKey {
   model: string
   /** Encrypted with the OS keychain; saving a key requires a secure keychain. Empty for local endpoints without keys. */
   key: string
+  /** Answer through the user's own Claude Code (their Claude plan) instead of an API key. */
+  subscription: boolean
 }
 
 /** What the renderer sees: never the key itself, only whether one is saved. */
@@ -196,6 +198,13 @@ export interface OwnKeyView {
   baseUrl: string
   model: string
   hasKey: boolean
+  /** Answers go through the user's Claude Code (their Claude plan), not a key. */
+  subscription: boolean
+}
+
+export interface ClaudeStatus {
+  installed: boolean
+  loggedIn: boolean
 }
 
 /** What the own-key form sends. An empty key keeps the saved one (editing only the model), or means none (Ollama). */
@@ -203,11 +212,13 @@ export interface OwnKeyInput {
   baseUrl: string
   key: string
   model?: string
+  subscription?: boolean
 }
 
 /** One-click endpoints in the own-key form. Ollama runs models on this computer and needs no key. */
 export const OWN_KEY_PRESETS = [
   { label: "OpenAI", baseUrl: "https://api.openai.com/v1" },
+  { label: "Anthropic", baseUrl: "https://api.anthropic.com/v1" },
   { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1" },
   { label: "Ollama", baseUrl: "http://localhost:11434/v1" }
 ] as const
