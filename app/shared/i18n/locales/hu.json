@@ -173,5 +173,9 @@
  "The set is empty.": "A készlet üres.",
  "Set mode: collect several screenshots and send them together": "Készlet mód: gyűjtsön több képernyőképet és küldje el együtt",
  "Leave set mode": "Kilépés a készlet módból",
- "Set mode · screenshots: {n}": "Készlet mód · képek: {n}"
+ "Set mode · screenshots: {n}": "Készlet mód · képek: {n}",
+ "Answer style": "Válasz stílusa",
+ "Catch points": "Vázlatpontok",
+ "To read aloud": "Felolvasáshoz",
+ "Both": "Mindkettő"
 }

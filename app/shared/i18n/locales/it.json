@@ -173,5 +173,9 @@
  "The set is empty.": "La serie è vuota.",
  "Set mode: collect several screenshots and send them together": "Modalità serie: raccogli più schermate e inviale insieme",
  "Leave set mode": "Esci dalla modalità serie",
- "Set mode · screenshots: {n}": "Modalità serie · schermate: {n}"
+ "Set mode · screenshots: {n}": "Modalità serie · schermate: {n}",
+ "Answer style": "Stile della risposta",
+ "Catch points": "Punti chiave brevi",
+ "To read aloud": "Da leggere ad alta voce",
+ "Both": "Entrambi"
 }

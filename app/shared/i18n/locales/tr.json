@@ -173,5 +173,9 @@
  "The set is empty.": "Set boş.",
  "Set mode: collect several screenshots and send them together": "Set modu: birkaç ekran görüntüsü toplayıp birlikte gönderin",
  "Leave set mode": "Set modundan çık",
- "Set mode · screenshots: {n}": "Set modu · görüntü: {n}"
+ "Set mode · screenshots: {n}": "Set modu · görüntü: {n}",
+ "Answer style": "Yanıt biçimi",
+ "Catch points": "Ana başlıklar",
+ "To read aloud": "Sesli okumak için",
+ "Both": "İkisi birden"
 }

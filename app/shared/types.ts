@@ -79,6 +79,31 @@ export type AnswerLength = "short" | "medium" | "auto"
 export const ANSWER_FORMAT =
   "Lay out every answer to be read at a glance while speaking: first the answer itself as one bold sentence, then 2 to 4 catch points as bullets the user can expand on out loud, each a fragment of 3 to 8 words, not a sentence. No headings."
 
+export type AnswerStyle = "points" | "spoken" | "both"
+
+/** How the answer is written: glance-at points, text to read aloud word for word, or both. */
+export const ANSWER_STYLES: Record<AnswerStyle, { label: string; format: string }> = {
+  points: { label: "Catch points", format: ANSWER_FORMAT },
+  spoken: {
+    label: "To read aloud",
+    format:
+      "Write every answer as text the user reads aloud word for word: short, natural, connected sentences with contractions, in the first person when it is about the user. No bullets, headings or bold; a code block only when code is asked for. This replaces any other instruction about layout, including one bullet per project: tell the projects one after another in sentences."
+  },
+  both: {
+    label: "Both",
+    format:
+      ANSWER_FORMAT +
+      " Then a line with only --- and under it the same answer as text the user reads aloud word for word: short, natural, connected sentences, no bullets or bold."
+  }
+}
+
+/** The length setting for text read aloud (ANSWER_LENGTHS speaks of catch points). */
+export const SPOKEN_LENGTHS: Record<AnswerLength, string> = {
+  short: "Keep the text read aloud to 2 or 3 sentences.",
+  medium: "Let the text read aloud run to 6 sentences or so, with the key details.",
+  auto: "Keep the text read aloud as long as the question needs, usually 3 to 5 sentences."
+}
+
 export const ANSWER_LENGTHS: Record<AnswerLength, { label: string; instruction: string }> = {
   short: {
     label: "Short",
@@ -172,6 +197,7 @@ export interface Settings {
   audioDeviceId: string
   autoAnswer: AutoAnswerMode
   answerLength: AnswerLength
+  answerStyle: AnswerStyle
   /** Show suggested questions on the left of the panel while listening. */
   suggestions: boolean
   stealth: boolean
@@ -346,6 +372,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // Off until the user turns it on; it needs an API key.
   autoAnswer: "off",
   answerLength: "auto",
+  answerStyle: "points",
   // Off until turned on (the button left of the panel's close button), so a session can be a plain transcript.
   suggestions: false,
   stealth: true,

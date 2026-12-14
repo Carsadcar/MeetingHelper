@@ -173,5 +173,9 @@
  "The set is empty.": "Setul este gol.",
  "Set mode: collect several screenshots and send them together": "Mod set: strângeți mai multe capturi și trimiteți-le împreună",
  "Leave set mode": "Ieșire din modul set",
- "Set mode · screenshots: {n}": "Mod set · capturi: {n}"
+ "Set mode · screenshots: {n}": "Mod set · capturi: {n}",
+ "Answer style": "Stilul răspunsului",
+ "Catch points": "Idei-cheie",
+ "To read aloud": "De citit cu voce tare",
+ "Both": "Ambele"
 }

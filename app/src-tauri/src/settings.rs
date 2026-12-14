@@ -43,6 +43,8 @@ pub struct Settings {
     pub audio_device_id: String,
     pub auto_answer: String,
     pub answer_length: String,
+    /// "points", "spoken" or "both".
+    pub answer_style: String,
     pub suggestions: bool,
     pub stealth: bool,
     pub auto_launch: bool,
@@ -140,7 +142,7 @@ pub fn normalize(s: &Value) -> Settings {
     };
 
     let known = [
-        "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength",
+        "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "answerStyle",
         "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
     ];
     // "cloud" (the old account and its token), "transcriptionEngine" and "keepMeetingsLocal" are dropped from old files.
@@ -154,6 +156,7 @@ pub fn normalize(s: &Value) -> Settings {
         audio_device_id: string_or(s, "audioDeviceId", ""),
         auto_answer: string_or(s, "autoAnswer", "off"),
         answer_length: string_or(s, "answerLength", "auto"),
+        answer_style: string_or(s, "answerStyle", "points"),
         suggestions: !matches!(s.get("suggestions"), Some(Value::Bool(false))),
         stealth: !matches!(s.get("stealth"), Some(Value::Bool(false))),
         auto_launch: matches!(s.get("autoLaunch"), Some(Value::Bool(true))),

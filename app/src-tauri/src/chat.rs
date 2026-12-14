@@ -71,6 +71,7 @@ pub trait SessionView: Send + Sync {
 pub trait ChatSettings: Send + Sync {
     fn auto_answer(&self) -> String;
     fn answer_length(&self) -> String;
+    fn answer_style(&self) -> String;
     fn active_prompt(&self) -> Prompt;
 }
 
@@ -80,6 +81,9 @@ impl ChatSettings for SettingsStore {
     }
     fn answer_length(&self) -> String {
         self.get().answer_length
+    }
+    fn answer_style(&self) -> String {
+        self.get().answer_style
     }
     fn active_prompt(&self) -> Prompt {
         SettingsStore::active_prompt(self)
@@ -198,13 +202,18 @@ fn tail_chars(s: &str, max: usize) -> String {
 }
 
 /// The active prompt plus the user's background notes, the answer layout and length, and the language.
-pub fn compose_system_prompt(prompt: &Prompt, answer_length: &str, language_instruction: &str) -> String {
+pub fn compose_system_prompt(prompt: &Prompt, answer_length: &str, answer_style: &str, language_instruction: &str) -> String {
     let mut parts = vec![prompt.content.trim().to_string()];
     if let Some(notes) = prompt.notes.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
         parts.push(format!("Background about the user, use it whenever relevant:\n{notes}"));
     }
-    parts.push(SHARED.answer_format.clone());
-    let length = SHARED.answer_lengths.get(answer_length).or_else(|| SHARED.answer_lengths.get("auto")).map(|l| l.instruction.clone()).unwrap_or_default();
+    parts.push(SHARED.answer_styles.get(answer_style).map_or_else(|| SHARED.answer_format.clone(), |s| s.format.clone()));
+    // Text read aloud has its own lengths: the usual ones speak of catch points.
+    let length = if answer_style == "spoken" || answer_style == "both" {
+        SHARED.spoken_lengths.get(answer_length).or_else(|| SHARED.spoken_lengths.get("auto")).cloned().unwrap_or_default()
+    } else {
+        SHARED.answer_lengths.get(answer_length).or_else(|| SHARED.answer_lengths.get("auto")).map(|l| l.instruction.clone()).unwrap_or_default()
+    };
     parts.push(length);
     parts.push(language_instruction.to_string());
     parts.join("\n\n")
@@ -699,7 +708,7 @@ impl ChatService {
     }
 
     fn system_prompt(&self) -> String {
-        compose_system_prompt(&self.deps.settings.active_prompt(), &self.deps.settings.answer_length(), &self.deps.llm.language_instruction(None))
+        compose_system_prompt(&self.deps.settings.active_prompt(), &self.deps.settings.answer_length(), &self.deps.settings.answer_style(), &self.deps.llm.language_instruction(None))
     }
 
     fn push(&self, id: Option<String>, role: &str, kind: &str, text: String) -> ChatMessage {

@@ -173,5 +173,9 @@
  "The set is empty.": "Settet er tomt.",
  "Set mode: collect several screenshots and send them together": "Settmodus: samle flere skjermbilder og send dem samlet",
  "Leave set mode": "Avslutt settmodus",
- "Set mode · screenshots: {n}": "Settmodus · skjermbilder: {n}"
+ "Set mode · screenshots: {n}": "Settmodus · skjermbilder: {n}",
+ "Answer style": "Svarstil",
+ "Catch points": "Stikkord",
+ "To read aloud": "For høytlesing",
+ "Both": "Begge"
 }

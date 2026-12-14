@@ -173,5 +173,9 @@
  "The set is empty.": "묶음이 비어 있습니다.",
  "Set mode: collect several screenshots and send them together": "묶음 모드: 여러 스크린샷을 모아 한 번에 보내기",
  "Leave set mode": "묶음 모드 끝내기",
- "Set mode · screenshots: {n}": "묶음 모드 · 스크린샷: {n}"
+ "Set mode · screenshots: {n}": "묶음 모드 · 스크린샷: {n}",
+ "Answer style": "답변 방식",
+ "Catch points": "핵심 요점",
+ "To read aloud": "소리 내어 읽기용",
+ "Both": "둘 다"
 }

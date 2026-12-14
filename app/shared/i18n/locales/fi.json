@@ -173,5 +173,9 @@
  "The set is empty.": "Sarja on tyhjä.",
  "Set mode: collect several screenshots and send them together": "Sarjatila: kerää useita kuvakaappauksia ja lähetä ne kerralla",
  "Leave set mode": "Poistu sarjatilasta",
- "Set mode · screenshots: {n}": "Sarjatila · kuvia: {n}"
+ "Set mode · screenshots: {n}": "Sarjatila · kuvia: {n}",
+ "Answer style": "Vastauksen tyyli",
+ "Catch points": "Ydinkohdat",
+ "To read aloud": "Ääneen luettavaksi",
+ "Both": "Molemmat"
 }

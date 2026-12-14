@@ -10,6 +10,8 @@ const out = {
   languages: types.LANGUAGES,
   answerFormat: types.ANSWER_FORMAT,
   answerLengths: types.ANSWER_LENGTHS,
+  answerStyles: types.ANSWER_STYLES,
+  spokenLengths: types.SPOKEN_LENGTHS,
   defaultShortcuts: types.DEFAULT_SHORTCUTS,
   legacyDefaultShortcuts: types.LEGACY_DEFAULT_SHORTCUTS,
   retiredDefaultShortcuts: types.RETIRED_DEFAULT_SHORTCUTS,

@@ -173,5 +173,9 @@
  "The set is empty.": "El conjunto está vacío.",
  "Set mode: collect several screenshots and send them together": "Modo conjunto: reúne varias capturas y envíalas juntas",
  "Leave set mode": "Salir del modo conjunto",
- "Set mode · screenshots: {n}": "Modo conjunto · capturas: {n}"
+ "Set mode · screenshots: {n}": "Modo conjunto · capturas: {n}",
+ "Answer style": "Estilo de respuesta",
+ "Catch points": "Puntos clave breves",
+ "To read aloud": "Para leer en voz alta",
+ "Both": "Ambos"
 }

@@ -59,6 +59,9 @@ impl ChatSettings for FakeSettings {
     fn answer_length(&self) -> String {
         self.length.clone()
     }
+    fn answer_style(&self) -> String {
+        "points".into()
+    }
     fn active_prompt(&self) -> Prompt {
         self.prompt.clone()
     }
@@ -621,15 +624,20 @@ fn build_messages_orders_system_transcript_history_and_labels_turns() {
 
 #[test]
 fn compose_system_prompt_adds_notes_layout_length_and_language() {
+    let spoken = compose_system_prompt(&default_prompt(), "short", "spoken", "L");
+    assert!(spoken.contains("reads aloud word for word") && spoken.contains("2 or 3 sentences") && !spoken.contains("Stop after the catch points"));
+    let both = compose_system_prompt(&default_prompt(), "auto", "both", "L");
+    assert!(both.contains("catch points") && both.contains("a line with only ---"));
+
     let mut p = default_prompt();
     p.notes = Some("I am a data engineer at Acme.".into());
-    let out = compose_system_prompt(&p, "short", "Respond in English.");
+    let out = compose_system_prompt(&p, "short", "points", "Respond in English.");
     assert!(out.starts_with(&default_prompt().content));
     assert!(out.contains("Background about the user") && out.contains("I am a data engineer at Acme."));
     assert!(out.contains(&SHARED.answer_format));
     assert!(out.contains("Stop after the catch points."));
     assert!(out.ends_with("Respond in English."));
-    assert!(!compose_system_prompt(&default_prompt(), "auto", "L").contains("Background about the user"));
+    assert!(!compose_system_prompt(&default_prompt(), "auto", "points", "L").contains("Background about the user"));
 }
 
 #[test]

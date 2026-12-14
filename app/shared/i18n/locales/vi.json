@@ -173,5 +173,9 @@
  "The set is empty.": "Bộ đang trống.",
  "Set mode: collect several screenshots and send them together": "Chế độ bộ ảnh: gom nhiều ảnh chụp màn hình và gửi cùng lúc",
  "Leave set mode": "Thoát chế độ bộ ảnh",
- "Set mode · screenshots: {n}": "Chế độ bộ ảnh · ảnh: {n}"
+ "Set mode · screenshots: {n}": "Chế độ bộ ảnh · ảnh: {n}",
+ "Answer style": "Kiểu trả lời",
+ "Catch points": "Ý chính",
+ "To read aloud": "Để đọc to",
+ "Both": "Cả hai"
 }

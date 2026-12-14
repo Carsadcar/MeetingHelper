@@ -173,5 +173,9 @@
  "The set is empty.": "المجموعة فارغة.",
  "Set mode: collect several screenshots and send them together": "وضع المجموعة: اجمع عدة لقطات وأرسلها معًا",
  "Leave set mode": "الخروج من وضع المجموعة",
- "Set mode · screenshots: {n}": "وضع المجموعة · اللقطات: {n}"
+ "Set mode · screenshots: {n}": "وضع المجموعة · اللقطات: {n}",
+ "Answer style": "نوع الإجابة",
+ "Catch points": "نقاط مختصرة",
+ "To read aloud": "للقراءة بصوت عالٍ",
+ "Both": "الاثنان معًا"
 }

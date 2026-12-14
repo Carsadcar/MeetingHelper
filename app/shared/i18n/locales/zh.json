@@ -173,5 +173,9 @@
  "The set is empty.": "集合是空的。",
  "Set mode: collect several screenshots and send them together": "集合模式：收集多张截图一起发送",
  "Leave set mode": "退出集合模式",
- "Set mode · screenshots: {n}": "集合模式 · 截图：{n}"
+ "Set mode · screenshots: {n}": "集合模式 · 截图：{n}",
+ "Answer style": "回答样式",
+ "Catch points": "要点",
+ "To read aloud": "朗读稿",
+ "Both": "两者都要"
 }

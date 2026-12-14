@@ -173,5 +173,9 @@
  "The set is empty.": "Komplekt on tühi.",
  "Set mode: collect several screenshots and send them together": "Komplektirežiim: koguge mitu kuvatõmmist ja saatke koos",
  "Leave set mode": "Välju komplektirežiimist",
- "Set mode · screenshots: {n}": "Komplektirežiim · kuvatõmmiseid: {n}"
+ "Set mode · screenshots: {n}": "Komplektirežiim · kuvatõmmiseid: {n}",
+ "Answer style": "Vastuse stiil",
+ "Catch points": "Märksõnad",
+ "To read aloud": "Valjusti lugemiseks",
+ "Both": "Mõlemad"
 }

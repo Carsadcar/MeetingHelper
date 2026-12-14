@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Camera, Check, CircleHelp, Copy, Crop, Eraser, FolderOpen, KeyRound, Layers, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
 import {
   ANSWER_LENGTHS,
+  ANSWER_STYLES,
   AUDIO_SOURCE_LABELS,
   AUTO_ANSWER_LABELS,
   LANGUAGES,
@@ -10,6 +11,7 @@ import {
   segmentLabel,
   suggestionsVisible,
   type AnswerLength,
+  type AnswerStyle,
   type AudioSource,
   type AutoAnswerMode,
   type ChatChunk,
@@ -798,6 +800,11 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
         <SettingRow label={t("Answer length")}>
           <Select value={settings.answerLength} onChange={(e) => void update({ answerLength: e.target.value as AnswerLength })} className={PICK} aria-label={t("Answer length")}>
             {(Object.keys(ANSWER_LENGTHS) as AnswerLength[]).map((l) => <option key={l} value={l}>{t(ANSWER_LENGTHS[l].label)}</option>)}
+          </Select>
+        </SettingRow>
+        <SettingRow label={t("Answer style")}>
+          <Select value={settings.answerStyle} onChange={(e) => void update({ answerStyle: e.target.value as AnswerStyle })} className={PICK} aria-label={t("Answer style")}>
+            {(Object.keys(ANSWER_STYLES) as AnswerStyle[]).map((s) => <option key={s} value={s}>{t(ANSWER_STYLES[s].label)}</option>)}
           </Select>
         </SettingRow>
         <SettingRow label={t("Suggested questions")} hint={t("Off: just the transcript, nothing is sent to the AI for them.")}>

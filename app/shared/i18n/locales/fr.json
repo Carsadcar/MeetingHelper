@@ -173,5 +173,9 @@
  "The set is empty.": "La série est vide.",
  "Set mode: collect several screenshots and send them together": "Mode série : réunissez plusieurs captures et envoyez-les ensemble",
  "Leave set mode": "Quitter le mode série",
- "Set mode · screenshots: {n}": "Mode série · captures : {n}"
+ "Set mode · screenshots: {n}": "Mode série · captures : {n}",
+ "Answer style": "Style de réponse",
+ "Catch points": "Points repères",
+ "To read aloud": "À lire à voix haute",
+ "Both": "Les deux"
 }

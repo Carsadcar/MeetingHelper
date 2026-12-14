@@ -173,5 +173,9 @@
  "The set is empty.": "सेट खाली है।",
  "Set mode: collect several screenshots and send them together": "सेट मोड: कई स्क्रीनशॉट इकट्ठा करें और एक साथ भेजें",
  "Leave set mode": "सेट मोड से बाहर निकलें",
- "Set mode · screenshots: {n}": "सेट मोड · स्क्रीनशॉट: {n}"
+ "Set mode · screenshots: {n}": "सेट मोड · स्क्रीनशॉट: {n}",
+ "Answer style": "उत्तर का रूप",
+ "Catch points": "मुख्य संकेत",
+ "To read aloud": "पढ़कर बोलने के लिए",
+ "Both": "दोनों"
 }

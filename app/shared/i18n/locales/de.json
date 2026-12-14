@@ -173,5 +173,9 @@
  "The set is empty.": "Der Satz ist leer.",
  "Set mode: collect several screenshots and send them together": "Satzmodus: mehrere Screenshots sammeln und gemeinsam senden",
  "Leave set mode": "Satzmodus beenden",
- "Set mode · screenshots: {n}": "Satzmodus · Screenshots: {n}"
+ "Set mode · screenshots: {n}": "Satzmodus · Screenshots: {n}",
+ "Answer style": "Antwortstil",
+ "Catch points": "Stichpunkte",
+ "To read aloud": "Zum Vorlesen",
+ "Both": "Beides"
 }

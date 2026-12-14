@@ -173,5 +173,9 @@
  "The set is empty.": "Uppsättningen är tom.",
  "Set mode: collect several screenshots and send them together": "Uppsättningsläge: samla flera skärmbilder och skicka dem tillsammans",
  "Leave set mode": "Lämna uppsättningsläget",
- "Set mode · screenshots: {n}": "Uppsättningsläge · skärmbilder: {n}"
+ "Set mode · screenshots: {n}": "Uppsättningsläge · skärmbilder: {n}",
+ "Answer style": "Svarsstil",
+ "Catch points": "Stödpunkter",
+ "To read aloud": "Att läsa högt",
+ "Both": "Båda"
 }

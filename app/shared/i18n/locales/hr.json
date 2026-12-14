@@ -173,5 +173,9 @@
  "The set is empty.": "Komplet je prazan.",
  "Set mode: collect several screenshots and send them together": "Način kompleta: prikupite više snimki i pošaljite ih zajedno",
  "Leave set mode": "Izađi iz načina kompleta",
- "Set mode · screenshots: {n}": "Način kompleta · snimki: {n}"
+ "Set mode · screenshots: {n}": "Način kompleta · snimki: {n}",
+ "Answer style": "Stil odgovora",
+ "Catch points": "Natuknice",
+ "To read aloud": "Za čitanje naglas",
+ "Both": "Oboje"
 }

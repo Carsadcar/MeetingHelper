@@ -173,5 +173,9 @@
  "The set is empty.": "Zestaw jest pusty.",
  "Set mode: collect several screenshots and send them together": "Tryb zestawu: zbierz kilka zrzutów i wyślij je razem",
  "Leave set mode": "Wyjdź z trybu zestawu",
- "Set mode · screenshots: {n}": "Tryb zestawu · zrzuty: {n}"
+ "Set mode · screenshots: {n}": "Tryb zestawu · zrzuty: {n}",
+ "Answer style": "Styl odpowiedzi",
+ "Catch points": "Hasłowe punkty",
+ "To read aloud": "Do przeczytania na głos",
+ "Both": "Oba"
 }

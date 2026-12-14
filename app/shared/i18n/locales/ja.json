@@ -173,5 +173,9 @@
  "The set is empty.": "セットは空です。",
  "Set mode: collect several screenshots and send them together": "セットモード: 複数のスクリーンショットを集めてまとめて送信",
  "Leave set mode": "セットモードを終了",
- "Set mode · screenshots: {n}": "セットモード · スクリーンショット: {n}"
+ "Set mode · screenshots: {n}": "セットモード · スクリーンショット: {n}",
+ "Answer style": "回答の形式",
+ "Catch points": "要点",
+ "To read aloud": "読み上げ用",
+ "Both": "両方"
 }

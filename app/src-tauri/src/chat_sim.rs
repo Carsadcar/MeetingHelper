@@ -80,6 +80,9 @@ impl ChatSettings for Settings {
     fn answer_length(&self) -> String {
         "auto".into()
     }
+    fn answer_style(&self) -> String {
+        "points".into()
+    }
     fn active_prompt(&self) -> Prompt {
         self.0.clone()
     }

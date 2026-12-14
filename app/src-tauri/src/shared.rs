@@ -28,11 +28,18 @@ pub struct QuickAction {
 }
 
 #[derive(Deserialize, Debug)]
+pub struct AnswerStyle {
+    pub format: String,
+}
+
+#[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Shared {
     pub languages: Vec<Language>,
     pub answer_format: String,
     pub answer_lengths: BTreeMap<String, AnswerLength>,
+    pub answer_styles: BTreeMap<String, AnswerStyle>,
+    pub spoken_lengths: BTreeMap<String, String>,
     pub default_shortcuts: BTreeMap<String, String>,
     pub legacy_default_shortcuts: BTreeMap<String, String>,
     pub retired_default_shortcuts: BTreeMap<String, String>,

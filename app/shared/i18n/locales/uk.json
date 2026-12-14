@@ -173,5 +173,9 @@
  "The set is empty.": "Набір порожній.",
  "Set mode: collect several screenshots and send them together": "Режим набору: зібрати кілька знімків і надіслати разом",
  "Leave set mode": "Вийти з режиму набору",
- "Set mode · screenshots: {n}": "Режим набору · знімків: {n}"
+ "Set mode · screenshots: {n}": "Режим набору · знімків: {n}",
+ "Answer style": "Вигляд відповіді",
+ "Catch points": "Тези",
+ "To read aloud": "Для читання вголос",
+ "Both": "Обидва разом"
 }

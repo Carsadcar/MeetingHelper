@@ -173,5 +173,9 @@
  "The set is empty.": "Комплектът е празен.",
  "Set mode: collect several screenshots and send them together": "Режим комплект: съберете няколко снимки и ги изпратете заедно",
  "Leave set mode": "Изход от режим комплект",
- "Set mode · screenshots: {n}": "Режим комплект · снимки: {n}"
+ "Set mode · screenshots: {n}": "Режим комплект · снимки: {n}",
+ "Answer style": "Вид на отговора",
+ "Catch points": "Опорни точки",
+ "To read aloud": "За четене на глас",
+ "Both": "И двете"
 }

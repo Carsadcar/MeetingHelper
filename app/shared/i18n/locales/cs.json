@@ -173,5 +173,9 @@
  "The set is empty.": "Sada je prázdná.",
  "Set mode: collect several screenshots and send them together": "Režim sady: nasbírejte více snímků a odešlete je najednou",
  "Leave set mode": "Ukončit režim sady",
- "Set mode · screenshots: {n}": "Režim sady · snímků: {n}"
+ "Set mode · screenshots: {n}": "Režim sady · snímků: {n}",
+ "Answer style": "Styl odpovědi",
+ "Catch points": "Opěrné body",
+ "To read aloud": "K přečtení nahlas",
+ "Both": "Obojí"
 }
