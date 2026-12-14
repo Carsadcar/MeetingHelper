@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Lipiți CV-ul sau încărcați un PDF.",
  "Notes": "Notițe",
  "Anything the answers should take into account.": "Orice ar trebui să țină cont răspunsurile.",
- "Choose a PDF up to 10 MB.": "Alegeți un PDF de cel mult 10 MB."
+ "Choose a PDF up to 10 MB.": "Alegeți un PDF de cel mult 10 MB.",
+ "Could not read the picture.": "Imaginea nu a putut fi citită.",
+ "Add a picture (or paste it with Ctrl+V)": "Adaugă o imagine (sau lipește cu Ctrl+V)",
+ "Pictures attached: {n}": "Imagini atașate: {n}"
 }

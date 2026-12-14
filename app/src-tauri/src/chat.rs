@@ -33,7 +33,8 @@ const PROBE_FAILURES_BEFORE_NOTICE: u32 = 3;
 /// What the model replies, alone, when what it heard needs no answer.
 pub const SKIP_TOKEN: &str = "[no-answer]";
 
-const SET_PROMPT: &str = "These are several screenshots of the user's screen, in the order taken. Read them together as one thing.";
+const SET_PROMPT: &str = "These are the pictures the user added (screenshots or images), in order. Read them together as one thing.";
+const IMAGE_PROMPT: &str = "Describe what matters and help with it: if it shows a question or a task, answer or solve it directly; if it shows code, explain or fix it; otherwise summarize it briefly.";
 const SCREENSHOT_PROMPT: &str = "This is the user's current screen. Describe what matters and help with it: if it shows a question or a task, answer or solve it directly; if it shows code, explain or fix it; otherwise summarize what is on screen briefly.";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -404,27 +405,43 @@ impl ChatService {
             return Err(t("The set is empty."));
         }
         self.emit_shots();
-        self.supersede_probe();
-        self.set_busy(true);
         let typed = text.trim();
-        if !typed.is_empty() {
-            self.push(None, "user", "text", typed.to_string());
-        }
-        let ask = if typed.is_empty() { format!("{SET_PROMPT} {SCREENSHOT_PROMPT}") } else { format!("{SET_PROMPT} {typed}") };
-        let system = self.system_prompt();
-        let result = match self.deps.llm.vision(&shots, &ask, Some(&system)).await {
-            Ok(res) => {
-                let answer = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
-                self.push(None, "assistant", "screenshot", answer);
-                self.set_collecting(false);
-                Ok(json!({ "text": res.text, "tokens": res.tokens }))
-            }
-            Err(e) => {
+        let ask = if typed.is_empty() { format!("{SET_PROMPT} {IMAGE_PROMPT}") } else { format!("{SET_PROMPT} {typed}") };
+        let result = self.ask_about(&shots, &ask, typed).await;
+        match &result {
+            Ok(_) => self.set_collecting(false),
+            Err(_) => {
                 let mut st = self.state.lock().unwrap();
                 let added = std::mem::replace(&mut st.shots, shots);
                 st.shots.extend(added);
                 drop(st);
                 self.emit_shots();
+            }
+        }
+        result
+    }
+
+    /// A picture the user picked or pasted (base64 JPEG): attached until they press send, set mode or not.
+    pub fn attach(&self, jpeg: String) {
+        self.state.lock().unwrap().shots.push(jpeg);
+        self.emit_shots();
+    }
+
+    /// One question about pictures: what the user typed and the answer (or the error) go into the chat.
+    async fn ask_about(self: &Arc<Self>, pictures: &[String], ask: &str, typed: &str) -> Result<Value, String> {
+        self.supersede_probe();
+        self.set_busy(true);
+        if !typed.is_empty() {
+            self.push(None, "user", "text", typed.to_string());
+        }
+        let system = self.system_prompt();
+        let result = match self.deps.llm.vision(pictures, ask, Some(&system)).await {
+            Ok(res) => {
+                let answer = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
+                self.push(None, "assistant", "screenshot", answer);
+                Ok(json!({ "text": res.text, "tokens": res.tokens }))
+            }
+            Err(e) => {
                 self.push(None, "assistant", "error", e.message.clone());
                 Err(e.message)
             }

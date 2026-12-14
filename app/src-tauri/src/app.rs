@@ -686,6 +686,10 @@ impl App {
                 self.chat.clear_shots();
                 ok
             }
+            "chat:image" => {
+                self.chat.attach(s(0));
+                ok
+            }
             "resume:read" => Ok(json!(self.llm.read_pdf(&s(0)).await.map_err(|e| e.message)?)),
             "suggestions:state" => Ok(self.suggestions.state()),
             "suggestions:refresh" => {

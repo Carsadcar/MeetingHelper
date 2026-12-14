@@ -343,6 +343,7 @@
     "chat:history",
     "chat:send",
     "chat:answer-last",
+    "chat:image",
     "chat:clear",
     "chat:screenshot",
     "area:open",

@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Liitä ansioluettelosi tai lataa PDF.",
  "Notes": "Muistiinpanot",
  "Anything the answers should take into account.": "Kaikki, mitä vastausten tulisi ottaa huomioon.",
- "Choose a PDF up to 10 MB.": "Valitse enintään 10 Mt:n PDF."
+ "Choose a PDF up to 10 MB.": "Valitse enintään 10 Mt:n PDF.",
+ "Could not read the picture.": "Kuvaa ei voitu lukea.",
+ "Add a picture (or paste it with Ctrl+V)": "Lisää kuva (tai liitä Ctrl+V)",
+ "Pictures attached: {n}": "Liitettyjä kuvia: {n}"
 }

@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Поставете автобиографията си или качете PDF.",
  "Notes": "Бележки",
  "Anything the answers should take into account.": "Всичко, което отговорите трябва да отчитат.",
- "Choose a PDF up to 10 MB.": "Изберете PDF до 10 MB."
+ "Choose a PDF up to 10 MB.": "Изберете PDF до 10 MB.",
+ "Could not read the picture.": "Картинката не може да бъде прочетена.",
+ "Add a picture (or paste it with Ctrl+V)": "Добави картинка (или я поставете с Ctrl+V)",
+ "Pictures attached: {n}": "Прикачени картинки: {n}"
 }

@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Illessze be önéletrajzát, vagy töltsön fel PDF-et.",
  "Notes": "Jegyzetek",
  "Anything the answers should take into account.": "Bármi, amit a válaszoknak figyelembe kell venniük.",
- "Choose a PDF up to 10 MB.": "Válasszon legfeljebb 10 MB-os PDF-et."
+ "Choose a PDF up to 10 MB.": "Válasszon legfeljebb 10 MB-os PDF-et.",
+ "Could not read the picture.": "A képet nem sikerült beolvasni.",
+ "Add a picture (or paste it with Ctrl+V)": "Kép hozzáadása (vagy beillesztés: Ctrl+V)",
+ "Pictures attached: {n}": "Csatolt képek: {n}"
 }

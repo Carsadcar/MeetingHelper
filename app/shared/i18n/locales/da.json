@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Indsæt dit CV, eller upload en PDF.",
  "Notes": "Noter",
  "Anything the answers should take into account.": "Alt, svarene skal tage hensyn til.",
- "Choose a PDF up to 10 MB.": "Vælg en PDF på højst 10 MB."
+ "Choose a PDF up to 10 MB.": "Vælg en PDF på højst 10 MB.",
+ "Could not read the picture.": "Billedet kunne ikke læses.",
+ "Add a picture (or paste it with Ctrl+V)": "Tilføj et billede (eller indsæt med Ctrl+V)",
+ "Pictures attached: {n}": "Vedhæftede billeder: {n}"
 }

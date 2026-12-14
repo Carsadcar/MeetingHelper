@@ -606,6 +606,17 @@ async fn a_set_of_screenshots_goes_as_one_request_and_is_kept_when_it_fails() {
     assert_eq!(h.chat.shot_count(), 0, "leaving set mode drops the set");
 }
 
+#[tokio::test]
+async fn an_added_picture_waits_for_send_and_goes_with_what_was_typed() {
+    let h = setup("off");
+    h.chat.attach("AAAA".into());
+    assert!(h.llm.seen.lock().unwrap().is_empty() && h.chat.shot_count() == 1, "attached, not sent");
+    h.chat.clone().send_shots("fix this".into()).await.unwrap();
+    let seen = h.llm.seen.lock().unwrap().clone();
+    assert!(seen.len() == 1 && seen[0].0 == 1 && seen[0].1.ends_with("fix this"));
+    assert_eq!(h.chat.shot_count(), 0);
+}
+
 fn msg(role: &str, text: &str, kind: &str) -> ChatMessage {
     ChatMessage { id: new_id(), role: role.into(), kind: kind.into(), text: text.into(), timestamp: 0.0 }
 }

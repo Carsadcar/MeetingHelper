@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "الصق سيرتك الذاتية أو ارفع ملف PDF.",
  "Notes": "ملاحظات",
  "Anything the answers should take into account.": "أي شيء يجب أن تراعيه الإجابات.",
- "Choose a PDF up to 10 MB.": "اختر ملف PDF لا يتجاوز 10 ميغابايت."
+ "Choose a PDF up to 10 MB.": "اختر ملف PDF لا يتجاوز 10 ميغابايت.",
+ "Could not read the picture.": "تعذّرت قراءة الصورة.",
+ "Add a picture (or paste it with Ctrl+V)": "إضافة صورة (أو لصقها بـ Ctrl+V)",
+ "Pictures attached: {n}": "الصور المرفقة: {n}"
 }

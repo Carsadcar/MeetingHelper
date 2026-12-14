@@ -64,6 +64,8 @@ export interface InvokeMap {
   "chat:send": (text: string) => void
   /** Answer the last thing heard in the meeting right now, whatever the hands-free setting. */
   "chat:answer-last": () => boolean
+  /** Attach a picture the user added (base64 JPEG); it goes with shots:send. */
+  "chat:image": (jpeg: string) => void
   "chat:clear": () => void
   "chat:screenshot": (prompt?: string) => ScreenshotResult
   /** Cover the screen to choose a part of it; the choice comes back as area:done and is analyzed like a screenshot. */
@@ -158,6 +160,7 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "chat:history",
   "chat:send",
   "chat:answer-last",
+  "chat:image",
   "chat:clear",
   "chat:screenshot",
   "area:open",

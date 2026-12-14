@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Camera, Check, CircleHelp, Copy, Crop, Eraser, FolderOpen, KeyRound, Layers, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
+import { Camera, Check, CircleHelp, Copy, Crop, Eraser, FolderOpen, ImagePlus, KeyRound, Layers, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
 import {
   ANSWER_LENGTHS,
   ANSWER_STYLES,
@@ -28,6 +28,7 @@ import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
 import { useAudioCapture, useLiveTranscript, type Interim, type TranscriptLine } from "@/lib/capture"
 import { useEvent, useSessionState, useSettings, useShots, useSuggestions } from "@/lib/hooks"
+import { toJpeg } from "@/lib/picture"
 import { listAudioInputs, type AudioInputDevice, type AudioLevels } from "@/lib/audio"
 import { cn, copyText } from "@/lib/utils"
 import { markdownToPlain } from "@/lib/plain-text"
@@ -285,6 +286,7 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
   const shots = set.count
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const pictureRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void api.invoke("chat:history").then(setHistory)
@@ -315,6 +317,16 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
     setInput("")
     void api.invoke(shots ? "shots:send" : "chat:send", text)
     inputRef.current?.focus()
+  }
+
+  // A picked or pasted picture is only attached: it leaves when the user presses send.
+  const attach = async (file: Blob) => {
+    try {
+      await api.invoke("chat:image", await toJpeg(file))
+      inputRef.current?.focus()
+    } catch {
+      setHistory((h) => [...h, { id: `picture-${h.length}`, role: "assistant", kind: "error", text: t("Could not read the picture."), timestamp: Date.now() }])
+    }
   }
 
   return (
@@ -351,9 +363,9 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
 
       <KeyBar />
 
-      {set.on && (
+      {(set.on || shots > 0) && (
         <div className="flex items-center gap-1.5 border-t border-white/10 bg-sky-500/10 px-2.5 py-1 text-[11.5px] text-sky-100">
-          <span className="min-w-0 flex-1 truncate">{t("Set mode · screenshots: {n}", { n: shots })}</span>
+          <span className="min-w-0 flex-1 truncate">{set.on ? t("Set mode · screenshots: {n}", { n: shots }) : t("Pictures attached: {n}", { n: shots })}</span>
           <Button variant="primary" size="sm" className="h-6 px-2.5 text-[11px]" disabled={busy || !shots} onClick={() => send(input)}>
             {t("Send set")}
           </Button>
@@ -380,7 +392,27 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
           <Layers className="h-3.5 w-3.5" />
         </Button>
         <input
+          ref={pictureRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ""
+            if (file) void attach(file)
+          }}
+        />
+        <Button type="button" variant="ghost" size="icon-sm" title={t("Add a picture (or paste it with Ctrl+V)")} onClick={() => pictureRef.current?.click()}>
+          <ImagePlus className="h-3.5 w-3.5" />
+        </Button>
+        <input
           ref={inputRef}
+          onPaste={(e) => {
+            const picture = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"))?.getAsFile()
+            if (!picture) return
+            e.preventDefault()
+            void attach(picture)
+          }}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={busy}

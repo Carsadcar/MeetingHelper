@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Klistra in ditt CV eller ladda upp en PDF.",
  "Notes": "Anteckningar",
  "Anything the answers should take into account.": "Allt som svaren ska ta hänsyn till.",
- "Choose a PDF up to 10 MB.": "Välj en PDF på högst 10 MB."
+ "Choose a PDF up to 10 MB.": "Välj en PDF på högst 10 MB.",
+ "Could not read the picture.": "Bilden kunde inte läsas.",
+ "Add a picture (or paste it with Ctrl+V)": "Lägg till en bild (eller klistra in med Ctrl+V)",
+ "Pictures attached: {n}": "Bifogade bilder: {n}"
 }

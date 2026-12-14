@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Вставте резюме або завантажте PDF.",
  "Notes": "Нотатки",
  "Anything the answers should take into account.": "Усе, що треба враховувати у відповідях.",
- "Choose a PDF up to 10 MB.": "Виберіть PDF не більше 10 МБ."
+ "Choose a PDF up to 10 MB.": "Виберіть PDF не більше 10 МБ.",
+ "Could not read the picture.": "Не вдалося прочитати зображення.",
+ "Add a picture (or paste it with Ctrl+V)": "Додати зображення (або вставити через Ctrl+V)",
+ "Pictures attached: {n}": "Прикріплено зображень: {n}"
 }

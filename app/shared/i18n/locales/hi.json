@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "अपना रिज़्यूमे चिपकाएँ या PDF अपलोड करें।",
  "Notes": "नोट्स",
  "Anything the answers should take into account.": "जो भी उत्तरों में ध्यान रखा जाना चाहिए।",
- "Choose a PDF up to 10 MB.": "10 MB तक की PDF चुनें।"
+ "Choose a PDF up to 10 MB.": "10 MB तक की PDF चुनें।",
+ "Could not read the picture.": "चित्र पढ़ा नहीं जा सका।",
+ "Add a picture (or paste it with Ctrl+V)": "चित्र जोड़ें (या Ctrl+V से चिपकाएँ)",
+ "Pictures attached: {n}": "संलग्न चित्र: {n}"
 }

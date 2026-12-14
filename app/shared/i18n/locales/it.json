@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Incolla il curriculum o carica un PDF.",
  "Notes": "Note",
  "Anything the answers should take into account.": "Tutto ciò di cui le risposte devono tenere conto.",
- "Choose a PDF up to 10 MB.": "Scegli un PDF fino a 10 MB."
+ "Choose a PDF up to 10 MB.": "Scegli un PDF fino a 10 MB.",
+ "Could not read the picture.": "Impossibile leggere l’immagine.",
+ "Add a picture (or paste it with Ctrl+V)": "Aggiungi un’immagine (o incollala con Ctrl+V)",
+ "Pictures attached: {n}": "Immagini allegate: {n}"
 }

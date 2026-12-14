@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "粘贴简历或上传 PDF。",
  "Notes": "备注",
  "Anything the answers should take into account.": "回答时需要考虑的任何内容。",
- "Choose a PDF up to 10 MB.": "请选择不超过 10 MB 的 PDF。"
+ "Choose a PDF up to 10 MB.": "请选择不超过 10 MB 的 PDF。",
+ "Could not read the picture.": "无法读取图片。",
+ "Add a picture (or paste it with Ctrl+V)": "添加图片（或用 Ctrl+V 粘贴）",
+ "Pictures attached: {n}": "已添加图片：{n}"
 }

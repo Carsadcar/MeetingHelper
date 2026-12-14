@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Dán sơ yếu lý lịch hoặc tải PDF lên.",
  "Notes": "Ghi chú",
  "Anything the answers should take into account.": "Mọi điều câu trả lời cần lưu ý.",
- "Choose a PDF up to 10 MB.": "Chọn tệp PDF tối đa 10 MB."
+ "Choose a PDF up to 10 MB.": "Chọn tệp PDF tối đa 10 MB.",
+ "Could not read the picture.": "Không đọc được ảnh.",
+ "Add a picture (or paste it with Ctrl+V)": "Thêm ảnh (hoặc dán bằng Ctrl+V)",
+ "Pictures attached: {n}": "Ảnh đính kèm: {n}"
 }

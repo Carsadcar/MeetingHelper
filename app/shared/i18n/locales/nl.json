@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Plak je cv of upload een PDF.",
  "Notes": "Notities",
  "Anything the answers should take into account.": "Alles waar de antwoorden rekening mee moeten houden.",
- "Choose a PDF up to 10 MB.": "Kies een PDF van maximaal 10 MB."
+ "Choose a PDF up to 10 MB.": "Kies een PDF van maximaal 10 MB.",
+ "Could not read the picture.": "De afbeelding kon niet worden gelezen.",
+ "Add a picture (or paste it with Ctrl+V)": "Afbeelding toevoegen (of plakken met Ctrl+V)",
+ "Pictures attached: {n}": "Bijgevoegde afbeeldingen: {n}"
 }

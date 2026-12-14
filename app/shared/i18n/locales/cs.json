@@ -184,5 +184,8 @@
  "Paste your resume or upload a PDF.": "Vložte životopis nebo nahrajte PDF.",
  "Notes": "Poznámky",
  "Anything the answers should take into account.": "Cokoli, co mají odpovědi zohlednit.",
- "Choose a PDF up to 10 MB.": "Vyberte PDF do 10 MB."
+ "Choose a PDF up to 10 MB.": "Vyberte PDF do 10 MB.",
+ "Could not read the picture.": "Obrázek se nepodařilo načíst.",
+ "Add a picture (or paste it with Ctrl+V)": "Přidat obrázek (nebo vložit pomocí Ctrl+V)",
+ "Pictures attached: {n}": "Přiložené obrázky: {n}"
 }
