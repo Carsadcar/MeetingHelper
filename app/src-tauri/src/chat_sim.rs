@@ -1,7 +1,7 @@
 //! The auto-answer simulator (scenarios: app/scripts/sim-scenarios.json): scripted "them" utterances with
 //! real pauses through the Rust ChatService and the real model, counting answers per scenario. Dev tool only.
 //!   meetingly.exe --chat-sim <scenarios.json> [runs] [gapMs] [set: all|quality]
-//! Env: UPSTREAM_BASE_URL, UPSTREAM_API_KEY, SIM_MODEL (default gpt-5.6-luna), SIM_MS_PER_CHAR (55), SIM_PARALLEL (6).
+//! Env: SIM_CLAUDE=1 asks through the user's Claude Code (subscription), else UPSTREAM_BASE_URL, UPSTREAM_API_KEY; SIM_MODEL (default gpt-5.6-luna), SIM_MS_PER_CHAR (55), SIM_PARALLEL (6).
 
 use crate::chat::{Capture, ChatDeps, ChatService, ChatSettings, SessionView, Utterance};
 use crate::llm::{Chat, LlmError, LlmResult, Message, OnChunk, Task};
@@ -30,6 +30,9 @@ impl Chat for Upstream {
     /// One streamed completion through the gateway, the way the relay sends it (reasoning low, usage on).
     async fn chat(&self, messages: Vec<Message>, mut on_chunk: Option<OnChunk>, _task: Task, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        if std::env::var("SIM_CLAUDE").is_ok() {
+            return crate::claude_code::run(&self.model, &messages, &[], on_chunk, cancel).await;
+        }
         let body = json!({ "model": self.model, "messages": messages, "stream": true, "max_completion_tokens": 2048, "reasoning_effort": "low", "stream_options": { "include_usage": true } });
         let res = self.http.post(format!("{}/chat/completions", self.base)).bearer_auth(&self.key).header("User-Agent", "Mozilla/5.0").json(&body).send().await.map_err(|e| LlmError { network: true, message: e.to_string(), ..Default::default() })?;
         if !res.status().is_success() {
@@ -152,9 +155,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let set = args.get(3).cloned().unwrap_or_else(|| "all".into());
     let all: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let scenarios = all[&set].as_array().cloned().ok_or("no such set")?;
-    let base = std::env::var("UPSTREAM_BASE_URL").map_err(|_| "UPSTREAM_BASE_URL?")?.trim_end_matches('/').to_string();
+    let claude = std::env::var("SIM_CLAUDE").is_ok();
+    let base = std::env::var("UPSTREAM_BASE_URL").or_else(|e| if claude { Ok(String::new()) } else { Err(e) }).map_err(|_| "UPSTREAM_BASE_URL?")?.trim_end_matches('/').to_string();
     let base = if base.ends_with("/v1") { base } else { format!("{base}/v1") };
-    let key = std::env::var("UPSTREAM_API_KEY").map_err(|_| "UPSTREAM_API_KEY?")?;
+    let key = std::env::var("UPSTREAM_API_KEY").or_else(|e| if claude { Ok(String::new()) } else { Err(e) }).map_err(|_| "UPSTREAM_API_KEY?")?;
     let model = std::env::var("SIM_MODEL").unwrap_or_else(|_| "gpt-5.6-luna".into());
     let ms_per_char: u64 = std::env::var("SIM_MS_PER_CHAR").ok().and_then(|s| s.parse().ok()).unwrap_or(55);
     let parallel: usize = std::env::var("SIM_PARALLEL").ok().and_then(|s| s.parse().ok()).unwrap_or(6);

@@ -177,5 +177,12 @@
  "Answer style": "回答の形式",
  "Catch points": "要点",
  "To read aloud": "読み上げ用",
- "Both": "両方"
+ "Both": "両方",
+ "My resume": "職務経歴書",
+ "Upload PDF": "PDFを読み込む",
+ "Reading the PDF…": "PDFを読み取り中…",
+ "Paste your resume or upload a PDF.": "経歴書を貼り付けるか、PDFを読み込んでください。",
+ "Notes": "メモ",
+ "Anything the answers should take into account.": "回答で考慮してほしいこと。",
+ "Choose a PDF up to 10 MB.": "10MBまでのPDFを選んでください。"
 }

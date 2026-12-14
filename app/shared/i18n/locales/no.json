@@ -177,5 +177,12 @@
  "Answer style": "Svarstil",
  "Catch points": "Stikkord",
  "To read aloud": "For høytlesing",
- "Both": "Begge"
+ "Both": "Begge",
+ "My resume": "Min CV",
+ "Upload PDF": "Last opp PDF",
+ "Reading the PDF…": "Leser PDF…",
+ "Paste your resume or upload a PDF.": "Lim inn CV-en din eller last opp en PDF.",
+ "Notes": "Notater",
+ "Anything the answers should take into account.": "Alt svarene skal ta hensyn til.",
+ "Choose a PDF up to 10 MB.": "Velg en PDF på opptil 10 MB."
 }

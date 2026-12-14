@@ -352,6 +352,7 @@
     "shots:mode",
     "shots:send",
     "shots:clear",
+    "resume:read",
     "suggestions:state",
     "suggestions:refresh",
     "suggestions:use",

@@ -177,5 +177,12 @@
  "Answer style": "Вид на отговора",
  "Catch points": "Опорни точки",
  "To read aloud": "За четене на глас",
- "Both": "И двете"
+ "Both": "И двете",
+ "My resume": "Моята автобиография",
+ "Upload PDF": "Качи PDF",
+ "Reading the PDF…": "PDF файлът се чете…",
+ "Paste your resume or upload a PDF.": "Поставете автобиографията си или качете PDF.",
+ "Notes": "Бележки",
+ "Anything the answers should take into account.": "Всичко, което отговорите трябва да отчитат.",
+ "Choose a PDF up to 10 MB.": "Изберете PDF до 10 MB."
 }

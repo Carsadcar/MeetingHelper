@@ -33,6 +33,7 @@ pub struct App {
     pub settings: Arc<SettingsStore>,
     pub meetings: Arc<MeetingStore>,
     pub chat: Arc<ChatService>,
+    pub llm: Arc<Llm>,
     pub suggestions: Arc<SuggestionService>,
     pub session: Arc<RecordingSession>,
     pub own_key: Arc<OwnKeyService>,
@@ -181,6 +182,7 @@ impl App {
             settings,
             meetings,
             chat,
+            llm,
             suggestions,
             session,
             own_key,
@@ -684,6 +686,7 @@ impl App {
                 self.chat.clear_shots();
                 ok
             }
+            "resume:read" => Ok(json!(self.llm.read_pdf(&s(0)).await.map_err(|e| e.message)?)),
             "suggestions:state" => Ok(self.suggestions.state()),
             "suggestions:refresh" => {
                 tauri::async_runtime::spawn(self.suggestions.clone().refresh());

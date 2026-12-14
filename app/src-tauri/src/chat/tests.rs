@@ -27,7 +27,7 @@ struct Fake {
 #[async_trait::async_trait]
 impl Chat for Fake {
     async fn chat(&self, messages: Vec<Message>, on_chunk: Option<OnChunk>, task: Task, cancel: Option<CancellationToken>) -> Result<LlmResult, LlmError> {
-        static HEARD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?s)Heard in the meeting: "(.*?)"\n"#).unwrap());
+        static HEARD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?s)^Heard in the meeting: "(.*)"$"#).unwrap());
         let ask = messages.last().map(|m| m.content.clone()).unwrap_or_default();
         let heard = HEARD.captures(&ask).map(|c| c[1].to_string()).unwrap_or(ask);
         let (tx, rx) = oneshot::channel();
@@ -137,8 +137,10 @@ impl H {
     fn last_heard(&self) -> String {
         self.llm.calls.lock().unwrap().last().unwrap().heard.clone()
     }
+    /// What this request told the model to do: the rule (a system message) and the newest message.
     fn ask(&self, i: usize) -> String {
-        self.llm.calls.lock().unwrap()[i].messages.last().unwrap().content.clone()
+        let messages = self.llm.calls.lock().unwrap()[i].messages.clone();
+        messages[messages.len() - 2..].iter().map(|m| m.content.as_str()).collect::<Vec<_>>().join("\n")
     }
     fn finish(&self, i: usize, reply: &str) {
         let (tx, chunk) = {
@@ -357,6 +359,9 @@ async fn tells_the_ai_when_the_speaker_stopped_mid_sentence_and_only_then() {
     h.hear("So how would you design,");
     tick().await;
     assert!(h.ask(0).contains("no punctuation at the end"));
+    let messages = h.llm.calls.lock().unwrap()[0].messages.clone();
+    assert!(messages.last().unwrap().content.starts_with("Heard in the meeting:") && !messages.last().unwrap().content.contains("Decide"), "only the heard words as the user's message");
+    assert!(messages[messages.len() - 2].role == "system" && messages[messages.len() - 2].content.contains("Decide"));
     h.finish(0, SKIP_TOKEN);
     tick().await;
     h.hear("a rate limiter for a public API?");
@@ -631,13 +636,14 @@ fn compose_system_prompt_adds_notes_layout_length_and_language() {
 
     let mut p = default_prompt();
     p.notes = Some("I am a data engineer at Acme.".into());
+    p.resume = Some("Ten years of Rust.".into());
     let out = compose_system_prompt(&p, "short", "points", "Respond in English.");
     assert!(out.starts_with(&default_prompt().content));
-    assert!(out.contains("Background about the user") && out.contains("I am a data engineer at Acme."));
+    assert!(out.contains("their resume. Use it whenever relevant:\nTen years of Rust.") && out.contains("I am a data engineer at Acme."));
     assert!(out.contains(&SHARED.answer_format));
     assert!(out.contains("Stop after the catch points."));
     assert!(out.ends_with("Respond in English."));
-    assert!(!compose_system_prompt(&default_prompt(), "auto", "points", "L").contains("Background about the user"));
+    assert!(!compose_system_prompt(&default_prompt(), "auto", "points", "L").contains("Background notes about the user"));
 }
 
 #[test]

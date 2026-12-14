@@ -772,6 +772,7 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="scroll min-h-0 flex-1 divide-y divide-white/[0.06] px-2.5">
+        <AboutMe settings={settings} update={update} />
         <SettingRow label={t("Meeting language")} hint={t("The language spoken in the meeting.")}>
           <Select value={settings.audioLanguage} onChange={(e) => void update({ audioLanguage: e.target.value as LanguageCode })} className={PICK} aria-label={t("Meeting language")}>
             {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
@@ -823,6 +824,72 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
         </Button>
         <span className="min-w-0 flex-1 truncate text-center text-[10.5px] text-white/30" title={`Meetingly ${settings.version}`}>v{settings.version}</span>
       </div>
+    </div>
+  )
+}
+
+/** The resume and the notes of the active instruction: what the answers know about the user. */
+function AboutMe({ settings, update }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void> }) {
+  const prompt = settings.prompts.find((p) => p.id === settings.activePromptId) ?? settings.prompts[0]
+  const [resume, setResume] = useState(prompt?.resume ?? "")
+  const [notes, setNotes] = useState(prompt?.notes ?? "")
+  const [reading, setReading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+
+  // Saved a moment after typing stops, and when the field is left.
+  const save = () => {
+    if (!prompt || (resume === (prompt.resume ?? "") && notes === (prompt.notes ?? ""))) return
+    void update({ prompts: settings.prompts.map((p) => (p.id === prompt.id ? { ...p, resume, notes } : p)) })
+  }
+  useEffect(() => {
+    const timer = setTimeout(save, 700)
+    return () => clearTimeout(timer)
+  }, [resume, notes])
+
+  const upload = async (pdf: File) => {
+    setError(null)
+    if (pdf.size > 10 * 1024 * 1024) return setError(t("Choose a PDF up to 10 MB."))
+    setReading(true)
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(pdf)
+      })
+      setResume(await api.invoke("resume:read", dataUrl.slice(dataUrl.indexOf(",") + 1)))
+    } catch (err) {
+      setError(invokeError(err))
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const area = "selectable scroll w-full resize-y rounded border border-white/[0.12] bg-white/5 px-2 py-1.5 text-[11.5px] leading-snug text-white placeholder:text-white/30 focus:border-white/35 focus:outline-none"
+  return (
+    <div className="space-y-1.5 py-2">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 text-[12px] font-medium text-white/90">{t("My resume")}</span>
+        <input
+          ref={file}
+          type="file"
+          accept="application/pdf,.pdf"
+          className="hidden"
+          onChange={(e) => {
+            const pdf = e.target.files?.[0]
+            e.target.value = ""
+            if (pdf) void upload(pdf)
+          }}
+        />
+        <Button variant="secondary" size="sm" className="h-6 px-2 text-[11px]" disabled={reading} onClick={() => file.current?.click()}>
+          {reading ? t("Reading the PDF…") : t("Upload PDF")}
+        </Button>
+      </div>
+      <textarea rows={5} className={area} value={resume} disabled={reading} onChange={(e) => setResume(e.target.value)} onBlur={save} placeholder={t("Paste your resume or upload a PDF.")} aria-label={t("My resume")} />
+      {error && <p className="selectable text-[11px] text-rose-300">{error}</p>}
+      <div className="text-[12px] font-medium text-white/90">{t("Notes")}</div>
+      <textarea rows={3} className={area} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={save} placeholder={t("Anything the answers should take into account.")} aria-label={t("Notes")} />
     </div>
   )
 }

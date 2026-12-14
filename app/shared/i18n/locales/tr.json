@@ -177,5 +177,12 @@
  "Answer style": "Yanıt biçimi",
  "Catch points": "Ana başlıklar",
  "To read aloud": "Sesli okumak için",
- "Both": "İkisi birden"
+ "Both": "İkisi birden",
+ "My resume": "Özgeçmişim",
+ "Upload PDF": "PDF yükle",
+ "Reading the PDF…": "PDF okunuyor…",
+ "Paste your resume or upload a PDF.": "Özgeçmişinizi yapıştırın veya PDF yükleyin.",
+ "Notes": "Notlar",
+ "Anything the answers should take into account.": "Yanıtların dikkate alması gereken her şey.",
+ "Choose a PDF up to 10 MB.": "En fazla 10 MB’lık bir PDF seçin."
 }

@@ -17,6 +17,10 @@ pub struct Prompt {
     #[serde(default)]
     pub title: String,
     pub content: String,
+    /// The user's resume as plain text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resume: Option<String>,
+    /// Anything else the answers should take into account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
 }
@@ -91,7 +95,7 @@ pub fn normalize(s: &Value) -> Settings {
         .filter_map(|p| {
             let mut p: Prompt = serde_json::from_value(json!({
                 "id": p["id"], "title": p.get("title").and_then(Value::as_str).unwrap_or(""),
-                "content": p["content"], "notes": p.get("notes").and_then(Value::as_str)
+                "content": p["content"], "notes": p.get("notes").and_then(Value::as_str), "resume": p.get("resume").and_then(Value::as_str)
             }))
             .ok()?;
             // A prompt still on an earlier default follows the current one; edited prompts stay as they are.
@@ -374,13 +378,14 @@ mod tests {
         for old in &SHARED.legacy_default_system_prompts {
             let s = normalize(&json!({
                 "prompts": [
-                    { "id": "default", "title": "Meeting assistant", "content": old.replace('\n', "\r\n"), "notes": "My CV" },
+                    { "id": "default", "title": "Meeting assistant", "content": old.replace('\n', "\r\n"), "notes": "My CV", "resume": "Engineer" },
                     { "id": "mine", "title": "Mine", "content": "Answer like a pirate." }
                 ],
                 "activePromptId": "mine"
             }));
             assert_eq!(s.prompts[0].content, SHARED.default_system_prompt);
             assert_eq!(s.prompts[0].notes.as_deref(), Some("My CV"));
+            assert_eq!(s.prompts[0].resume.as_deref(), Some("Engineer"));
             assert_eq!(s.prompts[1].content, "Answer like a pirate.");
             assert_eq!(s.active_prompt_id.as_deref(), Some("mine"));
         }

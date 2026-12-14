@@ -201,12 +201,18 @@ fn tail_chars(s: &str, max: usize) -> String {
     }
 }
 
-/// The active prompt plus the user's background notes, the answer layout and length, and the language.
+/// The resume and the notes, each under its own heading (the default prompt calls them "background notes").
+pub fn about_user(prompt: &Prompt) -> Vec<String> {
+    [("Background notes about the user: their resume. Use it whenever relevant", &prompt.resume), ("The user's own notes for the answers, follow them", &prompt.notes)]
+        .into_iter()
+        .filter_map(|(heading, text)| text.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(|t| format!("{heading}:\n{t}")))
+        .collect()
+}
+
+/// The active prompt plus the user's resume and notes, the answer layout and length, and the language.
 pub fn compose_system_prompt(prompt: &Prompt, answer_length: &str, answer_style: &str, language_instruction: &str) -> String {
     let mut parts = vec![prompt.content.trim().to_string()];
-    if let Some(notes) = prompt.notes.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
-        parts.push(format!("Background about the user, use it whenever relevant:\n{notes}"));
-    }
+    parts.extend(about_user(prompt));
     parts.push(SHARED.answer_styles.get(answer_style).map_or_else(|| SHARED.answer_format.clone(), |s| s.format.clone()));
     // Text read aloud has its own lengths: the usual ones speak of catch points.
     let length = if answer_style == "spoken" || answer_style == "both" {
@@ -278,7 +284,7 @@ impl ChatService {
         self.supersede_probe();
         self.push(None, "user", "text", trimmed.clone());
         let content = prompt.map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).unwrap_or(trimmed);
-        self.clone().reply(content, "text", None, false).await;
+        self.clone().reply(content, None, "text", None, false).await;
         self.drain_soon();
     }
 
@@ -527,13 +533,15 @@ impl ChatService {
         } else {
             format!(" It has no punctuation at the end, so the sentence may or may not be finished: if it already reads as a complete question or request, answer it; reply {SKIP_TOKEN} only if it clearly breaks off mid-sentence or asks nothing.")
         };
-        let ask = if may_decline {
-            format!("Heard in the meeting: \"{text}\"\n\nDecide whether the user now owes a reply that has not been given yet. If any part of this is a question, a request or a task for the user (in any language) that has not been answered above, {answer}; filler or waiting words around it change nothing. When it finishes a question that began just before it in the transcript, answer that whole question. Otherwise reply with exactly {SKIP_TOKEN} and nothing else: small talk or a plain statement; a sentence that clearly breaks off unfinished, because the rest is still being said; or words that only go with something you already answered above and ask nothing new (waiting, encouraging, acknowledging, an afterthought).{unfinished}")
+        let heard_note = "The user did not type the last message: it was just heard in the meeting.";
+        let rule = if may_decline {
+            format!("{heard_note} Decide whether the user now owes a reply that has not been given yet. If any part of this is a question, a request or a task for the user (in any language) that has not been answered above, {answer}; filler or waiting words around it change nothing. When it finishes a question that began just before it in the transcript, answer that whole question. Otherwise reply with exactly {SKIP_TOKEN} and nothing else: small talk or a plain statement; a sentence that clearly breaks off unfinished, because the rest is still being said; or words that only go with something you already answered above and ask nothing new (waiting, encouraging, acknowledging, an afterthought).{unfinished}")
         } else {
-            format!("Heard in the meeting: \"{text}\"\n\nThe user wants an answer to this: {answer}.")
+            format!("{heard_note} The user wants an answer to it: {answer}.")
         };
+        let ask = format!("Heard in the meeting: \"{text}\"");
         self.state.lock().unwrap().checking_unfinished = may_decline && !unfinished.is_empty();
-        let message = self.clone().reply(ask, "auto", Some(text.clone()), may_decline).await;
+        let message = self.clone().reply(ask, Some(rule), "auto", Some(text.clone()), may_decline).await;
         let mut st = self.state.lock().unwrap();
         st.checking_unfinished = false;
         // Left unanswered and unfinished by the AI itself: held, to be checked again with whatever is heard next.
@@ -570,12 +578,14 @@ impl ChatService {
 
     /// One LLM turn. For an auto-answer, `heard` is shown only once the reply commits to answering; with `gate`, the
     /// start of the stream is held back until it is clear whether the model answered or skipped.
-    async fn reply(self: Arc<Self>, user_content: String, kind: &str, heard: Option<String>, gate: bool) -> Option<ChatMessage> {
+    async fn reply(self: Arc<Self>, user_content: String, rule: Option<String>, kind: &str, heard: Option<String>, gate: bool) -> Option<ChatMessage> {
         let (messages, probe) = {
             let mut st = self.state.lock().unwrap();
             // send() has already shown the user's message; an auto-answer has not shown anything yet.
             let history = if heard.is_none() && !st.history.is_empty() { &st.history[..st.history.len() - 1] } else { &st.history[..] };
             let mut messages = build_messages(&self.system_prompt(), history, &self.deps.session.transcript_text());
+            // What to do with this one request (an auto-answer's rule) is a rule, so it travels as one.
+            messages.extend(rule.map(|r| Message::new("system", r)));
             messages.push(Message::new("user", user_content));
             st.model_skipped = false;
             let probe = gate.then(|| Arc::new(Probe { superseded: AtomicBool::new(false), cancel: CancellationToken::new() }));

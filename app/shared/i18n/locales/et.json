@@ -177,5 +177,12 @@
  "Answer style": "Vastuse stiil",
  "Catch points": "Märksõnad",
  "To read aloud": "Valjusti lugemiseks",
- "Both": "Mõlemad"
+ "Both": "Mõlemad",
+ "My resume": "Minu CV",
+ "Upload PDF": "Laadi PDF üles",
+ "Reading the PDF…": "PDF-i lugemine…",
+ "Paste your resume or upload a PDF.": "Kleepige CV või laadige üles PDF.",
+ "Notes": "Märkmed",
+ "Anything the answers should take into account.": "Kõik, mida vastused peaksid arvestama.",
+ "Choose a PDF up to 10 MB.": "Valige kuni 10 MB PDF."
 }

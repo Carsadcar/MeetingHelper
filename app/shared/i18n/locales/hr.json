@@ -177,5 +177,12 @@
  "Answer style": "Stil odgovora",
  "Catch points": "Natuknice",
  "To read aloud": "Za čitanje naglas",
- "Both": "Oboje"
+ "Both": "Oboje",
+ "My resume": "Moj životopis",
+ "Upload PDF": "Učitaj PDF",
+ "Reading the PDF…": "Čitanje PDF-a…",
+ "Paste your resume or upload a PDF.": "Zalijepite životopis ili učitajte PDF.",
+ "Notes": "Bilješke",
+ "Anything the answers should take into account.": "Sve što odgovori trebaju uzeti u obzir.",
+ "Choose a PDF up to 10 MB.": "Odaberite PDF do 10 MB."
 }

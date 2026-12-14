@@ -123,7 +123,9 @@ export interface Prompt {
   id: string
   title: string
   content: string
-  /** Background the assistant should know (CV, job description, product facts). */
+  /** The user's resume as plain text. */
+  resume?: string
+  /** Anything else the answers should take into account. */
   notes?: string
 }
 

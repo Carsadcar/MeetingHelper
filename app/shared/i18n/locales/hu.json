@@ -177,5 +177,12 @@
  "Answer style": "Válasz stílusa",
  "Catch points": "Vázlatpontok",
  "To read aloud": "Felolvasáshoz",
- "Both": "Mindkettő"
+ "Both": "Mindkettő",
+ "My resume": "Az önéletrajzom",
+ "Upload PDF": "PDF feltöltése",
+ "Reading the PDF…": "PDF beolvasása…",
+ "Paste your resume or upload a PDF.": "Illessze be önéletrajzát, vagy töltsön fel PDF-et.",
+ "Notes": "Jegyzetek",
+ "Anything the answers should take into account.": "Bármi, amit a válaszoknak figyelembe kell venniük.",
+ "Choose a PDF up to 10 MB.": "Válasszon legfeljebb 10 MB-os PDF-et."
 }

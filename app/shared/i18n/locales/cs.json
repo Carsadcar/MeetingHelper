@@ -177,5 +177,12 @@
  "Answer style": "Styl odpovědi",
  "Catch points": "Opěrné body",
  "To read aloud": "K přečtení nahlas",
- "Both": "Obojí"
+ "Both": "Obojí",
+ "My resume": "Můj životopis",
+ "Upload PDF": "Nahrát PDF",
+ "Reading the PDF…": "Načítání PDF…",
+ "Paste your resume or upload a PDF.": "Vložte životopis nebo nahrajte PDF.",
+ "Notes": "Poznámky",
+ "Anything the answers should take into account.": "Cokoli, co mají odpovědi zohlednit.",
+ "Choose a PDF up to 10 MB.": "Vyberte PDF do 10 MB."
 }

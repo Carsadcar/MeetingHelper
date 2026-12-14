@@ -177,5 +177,12 @@
  "Answer style": "Antwortstil",
  "Catch points": "Stichpunkte",
  "To read aloud": "Zum Vorlesen",
- "Both": "Beides"
+ "Both": "Beides",
+ "My resume": "Mein Lebenslauf",
+ "Upload PDF": "PDF hochladen",
+ "Reading the PDF…": "PDF wird gelesen…",
+ "Paste your resume or upload a PDF.": "Lebenslauf einfügen oder PDF hochladen.",
+ "Notes": "Notizen",
+ "Anything the answers should take into account.": "Alles, was die Antworten berücksichtigen sollen.",
+ "Choose a PDF up to 10 MB.": "Wähle eine PDF bis 10 MB."
 }

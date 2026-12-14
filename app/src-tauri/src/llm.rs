@@ -133,7 +133,44 @@ pub struct Llm {
     http: reqwest::Client,
 }
 
+const RESUME_PROMPT: &str = "Turn this resume into clean plain text. Keep every fact: roles, companies, dates, projects, technologies, education. Keep its language. Section headings on their own lines, '- ' for bullets. Do not summarise and do not add anything. Output only the text.";
+
+/// A screenshot as Anthropic's API (and Claude Code) takes it.
+fn image_block(data: &str) -> Value {
+    json!({ "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": data } })
+}
+
 impl Llm {
+    /// The text of a resume PDF, written out by the model (a local model without PDF support answers with its error).
+    pub async fn read_pdf(&self, pdf_base64: &str) -> Result<String, LlmError> {
+        let route = self.route()?;
+        let document = json!({ "type": "document", "source": { "type": "base64", "media_type": "application/pdf", "data": pdf_base64 } });
+        let text = if route.claude {
+            crate::claude_code::run(&route.model, &[Message::new("user", RESUME_PROMPT)], &[document], None, None).await?.text
+        } else {
+            let mut body = if route.anthropic {
+                json!({ "model": route.model, "max_tokens": 16000, "messages": [{ "role": "user", "content": [document, { "type": "text", "text": RESUME_PROMPT }] }] })
+            } else {
+                json!({ "model": route.model, "messages": [{ "role": "user", "content": [
+                    { "type": "text", "text": RESUME_PROMPT },
+                    { "type": "file", "file": { "filename": "resume.pdf", "file_data": format!("data:application/pdf;base64,{pdf_base64}") } }
+                ] }] })
+            };
+            if route.anthropic {
+                set_effort(&mut body, &route.model, "low");
+            } else if let Some(effort) = reasoning_for(&route.model) {
+                body["reasoning_effort"] = json!(effort);
+            }
+            let res = self.send(&route, &body, None).await.map_err(|e| Self::own_error(&route, e))?;
+            let v: Value = res.json().await.map_err(|e| LlmError { network: true, message: e.to_string(), ..Default::default() })?;
+            if route.anthropic { anthropic_result(&v).text } else { v["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string() }
+        };
+        match text.trim() {
+            "" => Err(LlmError::message(t("(empty reply)"))),
+            text => Ok(text.to_string()),
+        }
+    }
+
     pub fn new(settings: Arc<SettingsStore>) -> Llm {
         let http = reqwest::Client::builder().connect_timeout(Duration::from_secs(20)).build().expect("http client");
         Llm { settings, http }
@@ -274,10 +311,11 @@ impl Chat for Llm {
         let route = self.route()?;
         if route.claude {
             let asked: Vec<Message> = system.map(|s| Message::new("system", s)).into_iter().chain([Message::new("user", prompt)]).collect();
-            return crate::claude_code::run(&route.model, &asked, jpegs, None, None).await;
+            let images: Vec<Value> = jpegs.iter().map(|data| image_block(data)).collect();
+            return crate::claude_code::run(&route.model, &asked, &images, None, None).await;
         }
         if route.anthropic {
-            let mut content: Vec<Value> = jpegs.iter().map(|data| json!({ "type": "image", "source": { "type": "base64", "media_type": "image/jpeg", "data": data } })).collect();
+            let mut content: Vec<Value> = jpegs.iter().map(|data| image_block(data)).collect();
             content.push(json!({ "type": "text", "text": prompt }));
             let mut body = json!({ "model": route.model, "max_tokens": MAX_TOKENS, "messages": [{ "role": "user", "content": content }] });
             set_effort(&mut body, &route.model, "medium");

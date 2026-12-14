@@ -279,11 +279,9 @@ impl SuggestionService {
 
     /// `since`: transcript length at the previous run; what follows it is marked as new.
     fn messages(&self, transcript: &str, since: usize) -> Vec<Message> {
-        let notes = self.settings.active_prompt().notes.unwrap_or_default();
+        let about = crate::chat::about_user(&self.settings.active_prompt());
         let mut system = vec![SUGGEST_PROMPT.trim_end().to_string()];
-        if !notes.trim().is_empty() {
-            system.push(format!("Background about the user:\n{}", notes.trim()));
-        }
+        system.extend(about);
         system.push(format!("Write the topic, the context and the questions in the language this names: {}", self.llm.language_instruction(None)));
 
         // Character windows over the transcript (the TypeScript code counted UTF-16 units; close enough here).

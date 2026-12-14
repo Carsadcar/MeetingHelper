@@ -177,5 +177,12 @@
  "Answer style": "Вид ответа",
  "Catch points": "Тезисы",
  "To read aloud": "Для чтения вслух",
- "Both": "Оба вместе"
+ "Both": "Оба вместе",
+ "My resume": "Моё резюме",
+ "Upload PDF": "Загрузить PDF",
+ "Reading the PDF…": "Читаю PDF…",
+ "Paste your resume or upload a PDF.": "Вставьте резюме или загрузите PDF.",
+ "Notes": "Заметки",
+ "Anything the answers should take into account.": "Всё, что нужно учитывать в ответах.",
+ "Choose a PDF up to 10 MB.": "Выберите PDF не больше 10 МБ."
 }

@@ -177,5 +177,12 @@
  "Answer style": "उत्तर का रूप",
  "Catch points": "मुख्य संकेत",
  "To read aloud": "पढ़कर बोलने के लिए",
- "Both": "दोनों"
+ "Both": "दोनों",
+ "My resume": "मेरा रिज़्यूमे",
+ "Upload PDF": "PDF अपलोड करें",
+ "Reading the PDF…": "PDF पढ़ी जा रही है…",
+ "Paste your resume or upload a PDF.": "अपना रिज़्यूमे चिपकाएँ या PDF अपलोड करें।",
+ "Notes": "नोट्स",
+ "Anything the answers should take into account.": "जो भी उत्तरों में ध्यान रखा जाना चाहिए।",
+ "Choose a PDF up to 10 MB.": "10 MB तक की PDF चुनें।"
 }

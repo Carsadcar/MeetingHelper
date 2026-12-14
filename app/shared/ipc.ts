@@ -77,6 +77,9 @@ export interface InvokeMap {
   "shots:send": (text: string) => void
   "shots:clear": () => void
 
+  /** A resume PDF (base64) written out as text by the model. */
+  "resume:read": (pdf: string) => string
+
   "suggestions:state": () => SuggestionsState
   /** Regenerate the suggestions from the conversation now. */
   "suggestions:refresh": () => void
@@ -164,6 +167,7 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "shots:mode",
   "shots:send",
   "shots:clear",
+  "resume:read",
   "suggestions:state",
   "suggestions:refresh",
   "suggestions:use",

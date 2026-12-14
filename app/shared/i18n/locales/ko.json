@@ -177,5 +177,12 @@
  "Answer style": "답변 방식",
  "Catch points": "핵심 요점",
  "To read aloud": "소리 내어 읽기용",
- "Both": "둘 다"
+ "Both": "둘 다",
+ "My resume": "내 이력서",
+ "Upload PDF": "PDF 업로드",
+ "Reading the PDF…": "PDF를 읽는 중…",
+ "Paste your resume or upload a PDF.": "이력서를 붙여넣거나 PDF를 업로드하세요.",
+ "Notes": "메모",
+ "Anything the answers should take into account.": "답변에 반영할 내용.",
+ "Choose a PDF up to 10 MB.": "10MB 이하의 PDF를 선택하세요."
 }

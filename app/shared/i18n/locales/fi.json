@@ -177,5 +177,12 @@
  "Answer style": "Vastauksen tyyli",
  "Catch points": "Ydinkohdat",
  "To read aloud": "Ääneen luettavaksi",
- "Both": "Molemmat"
+ "Both": "Molemmat",
+ "My resume": "Ansioluetteloni",
+ "Upload PDF": "Lataa PDF",
+ "Reading the PDF…": "Luetaan PDF:ää…",
+ "Paste your resume or upload a PDF.": "Liitä ansioluettelosi tai lataa PDF.",
+ "Notes": "Muistiinpanot",
+ "Anything the answers should take into account.": "Kaikki, mitä vastausten tulisi ottaa huomioon.",
+ "Choose a PDF up to 10 MB.": "Valitse enintään 10 Mt:n PDF."
 }
