@@ -469,7 +469,9 @@ impl RecordingSession {
             pending.push(segment);
             event.speech_final || now_ms() - pending[0].timestamp > UTTERANCE_MAX_MS
         };
-        self.events.emit("segment", &serde_json::to_value(self.state.lock().unwrap().segments.last()).unwrap_or_default());
+        // The lock is released before the listeners run: saving the text file reads the session again.
+        let added = self.state.lock().unwrap().segments.last().cloned();
+        self.events.emit("segment", &serde_json::to_value(added).unwrap_or_default());
         if close {
             self.close_utterance(&key);
         }
@@ -608,6 +610,25 @@ mod tests {
         assert_eq!(meetings.list().len(), 1);
         assert_eq!(session.status(), "idle");
         assert!(!s.is_open());
+    }
+
+    #[tokio::test]
+    async fn listeners_can_read_the_session_while_a_phrase_arrives() {
+        let (session, socket, _m) = setup();
+        let free = Arc::new(AtomicBool::new(true));
+        for event in ["transcript", "segment", "utterance", "state"] {
+            let (s, f) = (Arc::downgrade(&session), free.clone());
+            session.events.on(event, move |_| {
+                // Held here, the lock would freeze the app as soon as a listener asked the session anything.
+                if s.upgrade().map_or(false, |s| s.state.try_lock().is_err()) {
+                    f.store(false, Ordering::SeqCst);
+                }
+            });
+        }
+        session.start().await.unwrap();
+        let socket = socket.lock().unwrap().clone().unwrap();
+        said(&socket, "hello", "them", true);
+        assert!(free.load(Ordering::SeqCst), "a session event was sent with the state still locked");
     }
 
     #[tokio::test]
