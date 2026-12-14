@@ -14,6 +14,8 @@ const END_AFTER_SENTENCE_MS: f64 = 700.0;
 const END_SILENCE_MS: f64 = 1500.0;
 const MAX_UTTERANCE_MS: f64 = 30_000.0;
 const PARTIAL_EVERY_MS: f64 = 150.0;
+/// How long silence still goes to the model after sound, for the words it is holding back.
+const TAIL_MS: f64 = 1000.0;
 /// Below this RMS a block is digital silence (an idle loopback channel) and is not fed to the model.
 const SILENCE_RMS: f64 = 1e-4;
 /// Audio kept per channel for the second pass: the longest utterance plus room for its pre-roll.
@@ -34,6 +36,8 @@ pub struct Stats {
 }
 
 pub struct Segmenter<E: Engine> {
+    /// When the last block with any sound in it ended.
+    last_sound_ms: f64,
     asr: E,
     channel: u8,
     block: Vec<f32>,
@@ -60,6 +64,7 @@ impl<E: Engine> Segmenter<E> {
 
     pub fn with_audio(asr: E, channel: u8, keep_audio: bool) -> Self {
         Segmenter {
+            last_sound_ms: f64::NEG_INFINITY,
             asr,
             channel,
             block: Vec::with_capacity(BLOCK_SAMPLES * 2),
@@ -91,8 +96,13 @@ impl<E: Engine> Segmenter<E> {
             h.push(&joined);
         }
         let rms = (joined.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>() / joined.len() as f64).sqrt();
-        if rms < SILENCE_RMS {
-            // Idle channel: no model call. A pending utterance still ends on time below; finalize flushes it.
+        if rms >= SILENCE_RMS {
+            self.last_sound_ms = self.audio_ms;
+        }
+        // The model writes a word only once it has heard a little past it. System audio is pure zeros the moment
+        // the speaker stops, so silence is fed too while a phrase is open, or its last words wait for the close.
+        if rms < SILENCE_RMS && self.text.is_empty() && self.audio_ms - self.last_sound_ms > TAIL_MS {
+            // Idle channel: no model call.
             self.stats.skipped += 1;
         } else {
             self.asr.feed(&joined)?;
@@ -220,6 +230,19 @@ mod tests {
         assert!(!out.iter().any(|e| matches!(e, Event::Final { .. })));
         s.push(&block(false), &mut out).unwrap(); // 1.6 s
         assert!(matches!(out.last(), Some(Event::Final { text, .. }) if text == "so how would"));
+    }
+
+    #[test]
+    fn silence_right_after_speech_still_reaches_the_model_until_the_phrase_closes() {
+        // The model holds its last word back until it has heard more.
+        let mut s = Segmenter::new(Fake { words: vec!["tell", "me", "about", "yourself"], heard: 0, feeds_per_word: 1, feeds: 0 }, 1);
+        let mut out = vec![];
+        for _ in 0..3 {
+            s.push(&block(true), &mut out).unwrap();
+        }
+        s.push(&block(false), &mut out).unwrap();
+        assert_eq!(s.stats.feeds, 4, "the trailing silence went in");
+        assert!(out.iter().any(|e| matches!(e, Event::Partial { text, .. } if text.ends_with("yourself"))), "{out:?}");
     }
 
     #[test]
