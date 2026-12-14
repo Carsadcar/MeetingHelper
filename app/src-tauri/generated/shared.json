@@ -233,6 +233,7 @@
     "suggestions": false,
     "stealth": true,
     "autoLaunch": false,
+    "arrowCursor": false,
     "prompts": [
       {
         "id": "default",
@@ -328,6 +329,8 @@
     "ownkey:save",
     "ownkey:clear",
     "ownkey:pending",
+    "claude:status",
+    "claude:login",
     "audio:start",
     "audio:stop",
     "audio:devices"

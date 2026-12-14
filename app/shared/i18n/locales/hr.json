@@ -163,5 +163,7 @@
  "Summary": "Sažetak",
  "Topics": "Teme",
  "Use my Claude subscription (Claude Code)": "Koristi moju Claude pretplatu (Claude Code)",
- "Waiting for the sign-in in your browser…": "Čekanje prijave u pregledniku…"
+ "Waiting for the sign-in in your browser…": "Čekanje prijave u pregledniku…",
+ "Arrow cursor": "Pokazivač strelica",
+ "The pointer stays an arrow over the app.": "Pokazivač iznad aplikacije ostaje strelica."
 }

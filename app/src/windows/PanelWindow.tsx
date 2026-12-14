@@ -782,6 +782,9 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
         <SettingRow label={t("Suggested questions")} hint={t("Off: just the transcript, nothing is sent to the AI for them.")}>
           <Toggle checked={settings.suggestions} onChange={(on) => void update({ suggestions: on })} label={t("Suggested questions")} />
         </SettingRow>
+        <SettingRow label={t("Arrow cursor")} hint={t("The pointer stays an arrow over the app.")}>
+          <Toggle checked={settings.arrowCursor} onChange={(on) => void update({ arrowCursor: on })} label={t("Arrow cursor")} />
+        </SettingRow>
         <SettingRow label={t("Stealth mode")} hint={t("Hidden from screen sharing, recordings and screenshots.")}>
           <Toggle checked={settings.stealth} onChange={(on) => void update({ stealth: on })} label={t("Stealth mode")} />
         </SettingRow>

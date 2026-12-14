@@ -163,5 +163,7 @@
  "Summary": "Yhteenveto",
  "Topics": "Aiheet",
  "Use my Claude subscription (Claude Code)": "Käytä Claude-tilaustani (Claude Code)",
- "Waiting for the sign-in in your browser…": "Odotetaan kirjautumista selaimessa…"
+ "Waiting for the sign-in in your browser…": "Odotetaan kirjautumista selaimessa…",
+ "Arrow cursor": "Nuolikohdistin",
+ "The pointer stays an arrow over the app.": "Osoitin pysyy nuolena sovelluksen päällä."
 }

@@ -16,6 +16,10 @@ export function useSettings(): [SettingsView | null, (patch: Partial<SettingsVie
     void api.invoke("settings:get").then(setSettings)
   }, [])
   useEvent("settings:changed", setSettings)
+  // Both windows read their settings here, so the cursor rule (index.css) follows the setting in each.
+  useEffect(() => {
+    if (settings) document.documentElement.dataset.arrowCursor = String(settings.arrowCursor)
+  }, [settings?.arrowCursor])
   const update = useCallback(async (patch: Partial<SettingsView>) => {
     const { version, platform, shortcutConflicts, ownKey, ...rest } = patch
     void version, platform, shortcutConflicts, ownKey

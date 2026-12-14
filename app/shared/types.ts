@@ -176,6 +176,8 @@ export interface Settings {
   suggestions: boolean
   stealth: boolean
   autoLaunch: boolean
+  /** The pointer stays a plain arrow over the app. */
+  arrowCursor: boolean
   prompts: Prompt[]
   activePromptId: string | null
   shortcuts: Shortcuts
@@ -296,6 +298,7 @@ export const DEFAULT_SETTINGS: Settings = {
   suggestions: false,
   stealth: true,
   autoLaunch: false,
+  arrowCursor: false,
   prompts: [DEFAULT_PROMPT],
   activePromptId: DEFAULT_PROMPT.id,
   shortcuts: DEFAULT_SHORTCUTS,

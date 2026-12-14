@@ -163,5 +163,7 @@
  "Summary": "Resumo",
  "Topics": "Tópicos",
  "Use my Claude subscription (Claude Code)": "Usar minha assinatura do Claude (Claude Code)",
- "Waiting for the sign-in in your browser…": "Aguardando o login no navegador…"
+ "Waiting for the sign-in in your browser…": "Aguardando o login no navegador…",
+ "Arrow cursor": "Cursor de seta",
+ "The pointer stays an arrow over the app.": "O ponteiro continua sendo uma seta sobre o aplicativo."
 }

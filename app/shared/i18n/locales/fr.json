@@ -163,5 +163,7 @@
  "Summary": "Résumé",
  "Topics": "Sujets",
  "Use my Claude subscription (Claude Code)": "Utiliser mon abonnement Claude (Claude Code)",
- "Waiting for the sign-in in your browser…": "En attente de la connexion dans votre navigateur…"
+ "Waiting for the sign-in in your browser…": "En attente de la connexion dans votre navigateur…",
+ "Arrow cursor": "Curseur flèche",
+ "The pointer stays an arrow over the app.": "Le pointeur reste une flèche au-dessus de l’application."
 }

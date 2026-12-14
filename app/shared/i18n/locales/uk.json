@@ -163,5 +163,7 @@
  "Sign in": "Увійти",
  "Signed in to Claude Code.": "Вхід у Claude Code виконано.",
  "Use my Claude subscription (Claude Code)": "Використовувати мою підписку Claude (через Claude Code)",
- "Waiting for the sign-in in your browser…": "Очікування входу в браузері…"
+ "Waiting for the sign-in in your browser…": "Очікування входу в браузері…",
+ "Arrow cursor": "Курсор-стрілка",
+ "The pointer stays an arrow over the app.": "Над застосунком курсор завжди лишається стрілкою."
 }

@@ -163,5 +163,7 @@
  "Summary": "要約",
  "Topics": "トピック",
  "Use my Claude subscription (Claude Code)": "Claudeサブスクリプションを使う（Claude Code）",
- "Waiting for the sign-in in your browser…": "ブラウザーでのサインインを待っています…"
+ "Waiting for the sign-in in your browser…": "ブラウザーでのサインインを待っています…",
+ "Arrow cursor": "矢印カーソル",
+ "The pointer stays an arrow over the app.": "アプリ上ではポインターが矢印のままになります。"
 }

@@ -46,6 +46,8 @@ pub struct Settings {
     pub suggestions: bool,
     pub stealth: bool,
     pub auto_launch: bool,
+    /// The pointer stays a plain arrow over the app: no hand or text cursor gives it away on a shared screen.
+    pub arrow_cursor: bool,
     pub prompts: Vec<Prompt>,
     pub active_prompt_id: Option<String>,
     pub shortcuts: std::collections::BTreeMap<String, String>,
@@ -139,7 +141,7 @@ pub fn normalize(s: &Value) -> Settings {
 
     let known = [
         "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength",
-        "suggestions", "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
+        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
     ];
     // "cloud" (the old account and its token), "transcriptionEngine" and "keepMeetingsLocal" are dropped from old files.
     let extra = s.as_object().map(|o| o.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
@@ -155,6 +157,7 @@ pub fn normalize(s: &Value) -> Settings {
         suggestions: !matches!(s.get("suggestions"), Some(Value::Bool(false))),
         stealth: !matches!(s.get("stealth"), Some(Value::Bool(false))),
         auto_launch: matches!(s.get("autoLaunch"), Some(Value::Bool(true))),
+        arrow_cursor: matches!(s.get("arrowCursor"), Some(Value::Bool(true))),
         prompts,
         active_prompt_id: Some(active_prompt_id),
         shortcuts,

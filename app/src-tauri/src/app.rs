@@ -66,9 +66,9 @@ pub fn user_data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Meetingly")
 }
 
-const EDITABLE: [&str; 12] = [
+const EDITABLE: [&str; 13] = [
     "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "suggestions",
-    "stealth", "autoLaunch", "prompts", "activePromptId", "shortcuts",
+    "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts",
 ];
 
 /// Account identity and credentials only change through their own flows (port of ipc/guard.ts).
@@ -79,7 +79,7 @@ fn renderer_settings_patch(input: &Value) -> Result<Value, String> {
         if !EDITABLE.contains(&k.as_str()) {
             continue;
         }
-        if ["autoLaunch", "stealth", "suggestions"].contains(&k.as_str()) && !v.is_boolean() {
+        if ["autoLaunch", "stealth", "suggestions", "arrowCursor"].contains(&k.as_str()) && !v.is_boolean() {
             return Err(format!("Invalid {k}: expected a boolean"));
         }
         out.insert(k.clone(), v.clone());

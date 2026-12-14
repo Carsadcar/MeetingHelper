@@ -163,5 +163,7 @@
  "Summary": "الملخص",
  "Topics": "المواضيع",
  "Use my Claude subscription (Claude Code)": "استخدم اشتراكي في Claude (عبر Claude Code)",
- "Waiting for the sign-in in your browser…": "بانتظار تسجيل الدخول في المتصفح…"
+ "Waiting for the sign-in in your browser…": "بانتظار تسجيل الدخول في المتصفح…",
+ "Arrow cursor": "مؤشر على شكل سهم",
+ "The pointer stays an arrow over the app.": "يبقى المؤشر سهمًا فوق التطبيق."
 }

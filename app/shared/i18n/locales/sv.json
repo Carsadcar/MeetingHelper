@@ -163,5 +163,7 @@
  "Summary": "Sammanfattning",
  "Topics": "Ämnen",
  "Use my Claude subscription (Claude Code)": "Använd min Claude-prenumeration (Claude Code)",
- "Waiting for the sign-in in your browser…": "Väntar på inloggning i webbläsaren…"
+ "Waiting for the sign-in in your browser…": "Väntar på inloggning i webbläsaren…",
+ "Arrow cursor": "Pilmarkör",
+ "The pointer stays an arrow over the app.": "Pekaren förblir en pil över appen."
 }

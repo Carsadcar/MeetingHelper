@@ -102,3 +102,9 @@ textarea,
 select {
   color-scheme: dark;
 }
+
+/* Settings, "Arrow cursor": no hand, text or drag pointer anywhere in the app. */
+html[data-arrow-cursor="true"],
+html[data-arrow-cursor="true"] * {
+  cursor: default !important;
+}
