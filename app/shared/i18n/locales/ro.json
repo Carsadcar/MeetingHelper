@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Folosește abonamentul meu Claude (Claude Code)",
  "Waiting for the sign-in in your browser…": "Se așteaptă autentificarea în browser…",
  "Arrow cursor": "Cursor săgeată",
- "The pointer stays an arrow over the app.": "Peste aplicație, indicatorul rămâne o săgeată."
+ "The pointer stays an arrow over the app.": "Peste aplicație, indicatorul rămâne o săgeată.",
+ "Analyze part of the screen": "Analizează o parte din ecran",
+ "Drag to select an area. Click or right-click to cancel.": "Trageți pentru a selecta o zonă. Clic sau clic dreapta pentru anulare."
 }

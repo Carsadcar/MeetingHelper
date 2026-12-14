@@ -42,6 +42,8 @@ pub struct App {
     pub refine: Arc<RefineModels>,
     pub autosave: Arc<TranscriptAutosave>,
     audio: Mutex<Option<AudioCapture>>,
+    /// The part of the screen the next capture takes (chosen in the area overlay); the whole screen when None.
+    region: Arc<Mutex<Option<crate::screen_capture::Region>>>,
     last_transcript: Arc<Mutex<Option<PathBuf>>>,
     own_key_pending: AtomicBool,
     last_shortcuts: Mutex<String>,
@@ -145,7 +147,9 @@ impl App {
             let s = session.clone();
             autosave.set_draft(Arc::new(move || s.draft()));
         }
+        let region: Arc<Mutex<Option<crate::screen_capture::Region>>> = Arc::default();
         let chat = {
+            let region = region.clone();
             let w1 = windows.clone();
             let w2 = windows.clone();
             let keyed = settings.clone();
@@ -153,7 +157,10 @@ impl App {
                 settings: settings.clone(),
                 llm: llm.clone(),
                 session: session.clone(),
-                capture: Arc::new(|| Box::pin(async { tokio::task::spawn_blocking(crate::screen_capture::capture_screen).await.map_err(|e| e.to_string())? })),
+                capture: Arc::new(move || {
+                    let part = region.lock().unwrap().take();
+                    Box::pin(async move { tokio::task::spawn_blocking(move || crate::screen_capture::capture_screen(part)).await.map_err(|e| e.to_string())? })
+                }),
                 hide_for_capture: Some(Arc::new(move || {
                     let visible = w1.hide_for_capture();
                     let w = w2.clone();
@@ -183,6 +190,7 @@ impl App {
             refine,
             autosave,
             audio: Mutex::new(None),
+            region,
             last_transcript: last_transcript.clone(),
             own_key_pending: AtomicBool::new(false),
             last_shortcuts: Mutex::new(String::new()),
@@ -629,6 +637,33 @@ impl App {
                 ok
             }
             "chat:screenshot" => self.chat.clone().screenshot(arg(0).as_str().map(String::from)).await,
+            "area:open" => {
+                if self.chat.is_busy() {
+                    return Err(t("Wait for the current answer to finish."));
+                }
+                self.windows.open_area_picker()?;
+                ok
+            }
+            "area:cancel" => {
+                self.windows.close_area_picker();
+                ok
+            }
+            "area:done" => {
+                let v = arg(0);
+                let part = ["x", "y", "width", "height"].map(|k| v[k].as_f64().unwrap_or(0.0));
+                self.windows.close_area_picker();
+                self.windows.show_panel("answers", true);
+                let me = self.clone();
+                tauri::async_runtime::spawn(async move {
+                    // The overlay has left the screen by now.
+                    tokio::time::sleep(Duration::from_millis(150)).await;
+                    *me.region.lock().unwrap() = Some(part);
+                    let _ = me.chat.clone().screenshot(None).await;
+                    // Refused (busy) before capturing: the choice must not linger for the next full screenshot.
+                    me.region.lock().unwrap().take();
+                });
+                ok
+            }
             "suggestions:state" => Ok(self.suggestions.state()),
             "suggestions:refresh" => {
                 tauri::async_runtime::spawn(self.suggestions.clone().refresh());

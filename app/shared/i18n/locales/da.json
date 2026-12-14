@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Brug mit Claude-abonnement (Claude Code)",
  "Waiting for the sign-in in your browser…": "Venter på login i din browser…",
  "Arrow cursor": "Pilemarkør",
- "The pointer stays an arrow over the app.": "Markøren forbliver en pil over appen."
+ "The pointer stays an arrow over the app.": "Markøren forbliver en pil over appen.",
+ "Analyze part of the screen": "Analyser en del af skærmen",
+ "Drag to select an area. Click or right-click to cancel.": "Træk for at vælge et område. Klik eller højreklik for at annullere."
 }

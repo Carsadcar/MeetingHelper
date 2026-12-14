@@ -103,7 +103,7 @@ pub fn start(app: Arc<App>) {
         report["chat"] = json!({ "ms": t0.elapsed().as_millis() as u64, "kind": last.as_ref().map(|m| m.kind.clone()), "text": last.map(|m| m.text.chars().take(160).collect::<String>()) });
 
         let t0 = Instant::now();
-        report["screenshot"] = match tokio::task::spawn_blocking(crate::screen_capture::capture_screen).await {
+        report["screenshot"] = match tokio::task::spawn_blocking(|| crate::screen_capture::capture_screen(None)).await {
             Ok(Ok(c)) => json!({ "ms": t0.elapsed().as_millis() as u64, "size": format!("{}x{}", c.width, c.height), "jpegBytes": c.base64.len() * 3 / 4 }),
             Ok(Err(e)) => json!({ "error": e }),
             Err(e) => json!({ "error": e.to_string() }),

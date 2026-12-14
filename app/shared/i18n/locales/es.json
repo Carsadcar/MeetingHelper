@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Usar mi suscripción de Claude (Claude Code)",
  "Waiting for the sign-in in your browser…": "Esperando el inicio de sesión en el navegador…",
  "Arrow cursor": "Cursor de flecha",
- "The pointer stays an arrow over the app.": "El puntero sigue siendo una flecha sobre la aplicación."
+ "The pointer stays an arrow over the app.": "El puntero sigue siendo una flecha sobre la aplicación.",
+ "Analyze part of the screen": "Analizar parte de la pantalla",
+ "Drag to select an area. Click or right-click to cancel.": "Arrastra para seleccionar un área. Haz clic o clic derecho para cancelar."
 }

@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Claudeサブスクリプションを使う（Claude Code）",
  "Waiting for the sign-in in your browser…": "ブラウザーでのサインインを待っています…",
  "Arrow cursor": "矢印カーソル",
- "The pointer stays an arrow over the app.": "アプリ上ではポインターが矢印のままになります。"
+ "The pointer stays an arrow over the app.": "アプリ上ではポインターが矢印のままになります。",
+ "Analyze part of the screen": "画面の一部を分析",
+ "Drag to select an area. Click or right-click to cancel.": "ドラッグして範囲を選択します。クリックまたは右クリックでキャンセル。"
 }

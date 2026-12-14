@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Koristi moju Claude pretplatu (Claude Code)",
  "Waiting for the sign-in in your browser…": "Čekanje prijave u pregledniku…",
  "Arrow cursor": "Pokazivač strelica",
- "The pointer stays an arrow over the app.": "Pokazivač iznad aplikacije ostaje strelica."
+ "The pointer stays an arrow over the app.": "Pokazivač iznad aplikacije ostaje strelica.",
+ "Analyze part of the screen": "Analiziraj dio zaslona",
+ "Drag to select an area. Click or right-click to cancel.": "Povucite za odabir područja. Kliknite ili desnom tipkom za odustajanje."
 }

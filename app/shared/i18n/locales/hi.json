@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "मेरी Claude सदस्यता का उपयोग करें (Claude Code)",
  "Waiting for the sign-in in your browser…": "ब्राउज़र में साइन इन की प्रतीक्षा है…",
  "Arrow cursor": "तीर कर्सर",
- "The pointer stays an arrow over the app.": "ऐप के ऊपर पॉइंटर तीर ही रहता है।"
+ "The pointer stays an arrow over the app.": "ऐप के ऊपर पॉइंटर तीर ही रहता है।",
+ "Analyze part of the screen": "स्क्रीन के हिस्से का विश्लेषण करें",
+ "Drag to select an area. Click or right-click to cancel.": "क्षेत्र चुनने के लिए खींचें। रद्द करने के लिए क्लिक या राइट-क्लिक करें।"
 }

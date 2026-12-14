@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Camera, Check, CircleHelp, Copy, Eraser, FolderOpen, KeyRound, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
+import { Camera, Check, CircleHelp, Copy, Crop, Eraser, FolderOpen, KeyRound, ListChecks, MessageSquareQuote, MessageSquareReply, Mic, PanelLeft, RefreshCw, SendHorizontal, Volume2, X } from "lucide-react"
 import {
   ANSWER_LENGTHS,
   AUDIO_SOURCE_LABELS,
@@ -355,6 +355,9 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
       >
         <Button type="button" variant="ghost" size="icon-sm" title={t("Analyze my screen")} disabled={busy} onClick={() => void api.invoke("chat:screenshot").catch(() => {})}>
           <Camera className="h-3.5 w-3.5" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon-sm" title={t("Analyze part of the screen")} disabled={busy} onClick={() => void api.invoke("area:open").catch(() => {})}>
+          <Crop className="h-3.5 w-3.5" />
         </Button>
         <input
           ref={inputRef}

@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Kasuta minu Claude’i tellimust (Claude Code)",
  "Waiting for the sign-in in your browser…": "Ootan sisselogimist brauseris…",
  "Arrow cursor": "Noolkursor",
- "The pointer stays an arrow over the app.": "Rakenduse kohal jääb kursor nooleks."
+ "The pointer stays an arrow over the app.": "Rakenduse kohal jääb kursor nooleks.",
+ "Analyze part of the screen": "Analüüsi osa ekraanist",
+ "Drag to select an area. Click or right-click to cancel.": "Ala valimiseks lohistage. Tühistamiseks klõpsake või paremklõpsake."
 }

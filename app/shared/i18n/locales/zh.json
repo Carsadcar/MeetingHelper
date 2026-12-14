@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "使用我的 Claude 订阅（Claude Code）",
  "Waiting for the sign-in in your browser…": "正在等待浏览器中的登录…",
  "Arrow cursor": "箭头光标",
- "The pointer stays an arrow over the app.": "指针在应用上方始终保持箭头。"
+ "The pointer stays an arrow over the app.": "指针在应用上方始终保持箭头。",
+ "Analyze part of the screen": "分析屏幕的一部分",
+ "Drag to select an area. Click or right-click to cancel.": "拖动选择区域。单击或右键单击可取消。"
 }

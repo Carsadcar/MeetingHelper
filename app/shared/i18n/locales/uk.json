@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Використовувати мою підписку Claude (через Claude Code)",
  "Waiting for the sign-in in your browser…": "Очікування входу в браузері…",
  "Arrow cursor": "Курсор-стрілка",
- "The pointer stays an arrow over the app.": "Над застосунком курсор завжди лишається стрілкою."
+ "The pointer stays an arrow over the app.": "Над застосунком курсор завжди лишається стрілкою.",
+ "Analyze part of the screen": "Проаналізувати частину екрана",
+ "Drag to select an area. Click or right-click to cancel.": "Виділіть область мишею. Клік або правий клік — скасувати."
 }

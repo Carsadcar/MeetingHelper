@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Použít mé předplatné Claude (přes Claude Code)",
  "Waiting for the sign-in in your browser…": "Čeká se na přihlášení v prohlížeči…",
  "Arrow cursor": "Kurzor šipka",
- "The pointer stays an arrow over the app.": "Nad aplikací zůstává ukazatel šipkou."
+ "The pointer stays an arrow over the app.": "Nad aplikací zůstává ukazatel šipkou.",
+ "Analyze part of the screen": "Analyzovat část obrazovky",
+ "Drag to select an area. Click or right-click to cancel.": "Tažením vyberte oblast. Kliknutím nebo pravým tlačítkem zrušíte."
 }

@@ -357,6 +357,43 @@ impl WindowManager {
         let _ = self.app.emit_to(kind, channel, payload);
     }
 
+    /// The overlay for choosing a part of the screen: covers the primary display (the one that is captured) and
+    /// never takes focus. Built on demand and destroyed after the choice.
+    pub fn open_area_picker(&self) -> Result<(), String> {
+        if self.get("area").is_some() {
+            return Ok(());
+        }
+        let stealth = self.state.lock().unwrap().stealth;
+        let monitor = self.app.primary_monitor().ok().flatten().ok_or("no display")?;
+        let init = format!("if (!location.hash) history.replaceState(null, '', '#area');\n{}", self.bridge);
+        let w = WebviewWindowBuilder::new(&self.app, "area", WebviewUrl::App("index.html".into()))
+            .title("Meetingly")
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .resizable(false)
+            .always_on_top(true)
+            .visible_on_all_workspaces(true)
+            .skip_taskbar(true)
+            .content_protected(stealth)
+            .focused(false)
+            .focusable(false)
+            .visible(false)
+            .initialization_script(init)
+            .on_navigation(|url| is_app_url(url))
+            .on_new_window(|_url, _features| tauri::webview::NewWindowResponse::Deny)
+            .build()
+            .map_err(|e| e.to_string())?;
+        // Physical pixels: exact on a scaled display.
+        w.set_position(*monitor.position()).and_then(|_| w.set_size(*monitor.size())).and_then(|_| w.show()).map_err(|e| e.to_string())
+    }
+
+    pub fn close_area_picker(&self) {
+        if let Some(w) = self.get("area") {
+            let _ = w.destroy();
+        }
+    }
+
     fn create(&self, kind: &str, at: (f64, f64)) -> tauri::Result<WebviewWindow> {
         let sp = spec(kind);
         let (extra, stealth) = {

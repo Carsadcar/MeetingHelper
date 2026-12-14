@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Camera, Captions, Check, EyeOff, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
+import { Camera, Captions, Check, Crop, EyeOff, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
 import { DEFAULT_SHORTCUTS } from "@shared/types"
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
@@ -105,6 +105,9 @@ export function MainWindow() {
         </Button>
         <Button variant="ghost" size="icon" onClick={screenshot} title={t("Analyze screen ({shortcut})", { shortcut: shortcutLabel(KEYS.screenshot) })}>
           <Camera className="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("area:open"))} title={t("Analyze part of the screen")}>
+          <Crop className="h-4 w-4" />
         </Button>
         {/* Settings for the next meeting open in the panel. */}
         <Button variant={showing("settings") ? "secondary" : "ghost"} size="icon" onClick={() => api.invoke("panel:toggle", "settings")} title={t("Settings")}>

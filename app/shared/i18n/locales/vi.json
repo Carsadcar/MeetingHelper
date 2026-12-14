@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Dùng gói đăng ký Claude của tôi (Claude Code)",
  "Waiting for the sign-in in your browser…": "Đang chờ đăng nhập trong trình duyệt…",
  "Arrow cursor": "Con trỏ mũi tên",
- "The pointer stays an arrow over the app.": "Con trỏ luôn là mũi tên khi ở trên ứng dụng."
+ "The pointer stays an arrow over the app.": "Con trỏ luôn là mũi tên khi ở trên ứng dụng.",
+ "Analyze part of the screen": "Phân tích một phần màn hình",
+ "Drag to select an area. Click or right-click to cancel.": "Kéo để chọn vùng. Nhấp hoặc nhấp chuột phải để hủy."
 }

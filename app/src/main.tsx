@@ -7,14 +7,17 @@ import { setLocale } from "@shared/i18n"
 import { useSettings } from "@/lib/hooks"
 import { MainWindow } from "./windows/MainWindow"
 import { PanelWindow } from "./windows/PanelWindow"
+import { AreaWindow } from "./windows/AreaWindow"
 
-const WINDOWS: Record<WindowKind, React.FC> = {
+/** "area" is the short-lived overlay for choosing a part of the screen. */
+const WINDOWS: Record<WindowKind | "area", React.FC> = {
   main: MainWindow,
-  chat: PanelWindow
+  chat: PanelWindow,
+  area: AreaWindow
 }
 
-function currentKind(): WindowKind {
-  const kind = window.location.hash.replace(/^#\/?/, "") as WindowKind
+function currentKind(): keyof typeof WINDOWS {
+  const kind = window.location.hash.replace(/^#\/?/, "") as keyof typeof WINDOWS
   return kind in WINDOWS ? kind : "main"
 }
 

@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Mein Claude-Abo verwenden (Claude Code)",
  "Waiting for the sign-in in your browser…": "Warten auf die Anmeldung im Browser…",
  "Arrow cursor": "Pfeil als Mauszeiger",
- "The pointer stays an arrow over the app.": "Der Zeiger bleibt über der App ein Pfeil."
+ "The pointer stays an arrow over the app.": "Der Zeiger bleibt über der App ein Pfeil.",
+ "Analyze part of the screen": "Teil des Bildschirms analysieren",
+ "Drag to select an area. Click or right-click to cancel.": "Ziehen, um einen Bereich zu wählen. Klick oder Rechtsklick bricht ab."
 }

@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Claude aboneliğimi kullan (Claude Code)",
  "Waiting for the sign-in in your browser…": "Tarayıcıda oturum açılması bekleniyor…",
  "Arrow cursor": "Ok imleci",
- "The pointer stays an arrow over the app.": "İmleç uygulamanın üzerinde ok olarak kalır."
+ "The pointer stays an arrow over the app.": "İmleç uygulamanın üzerinde ok olarak kalır.",
+ "Analyze part of the screen": "Ekranın bir bölümünü analiz et",
+ "Drag to select an area. Click or right-click to cancel.": "Alan seçmek için sürükleyin. İptal için tıklayın veya sağ tıklayın."
 }

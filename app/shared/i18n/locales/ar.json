@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "استخدم اشتراكي في Claude (عبر Claude Code)",
  "Waiting for the sign-in in your browser…": "بانتظار تسجيل الدخول في المتصفح…",
  "Arrow cursor": "مؤشر على شكل سهم",
- "The pointer stays an arrow over the app.": "يبقى المؤشر سهمًا فوق التطبيق."
+ "The pointer stays an arrow over the app.": "يبقى المؤشر سهمًا فوق التطبيق.",
+ "Analyze part of the screen": "تحليل جزء من الشاشة",
+ "Drag to select an area. Click or right-click to cancel.": "اسحب لتحديد منطقة. انقر أو انقر بالزر الأيمن للإلغاء."
 }

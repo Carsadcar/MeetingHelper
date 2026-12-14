@@ -65,6 +65,11 @@ export interface InvokeMap {
   "chat:answer-last": () => boolean
   "chat:clear": () => void
   "chat:screenshot": (prompt?: string) => ScreenshotResult
+  /** Cover the screen to choose a part of it; the choice comes back as area:done and is analyzed like a screenshot. */
+  "area:open": () => void
+  /** Fractions of the screen. */
+  "area:done": (part: { x: number; y: number; width: number; height: number }) => void
+  "area:cancel": () => void
 
   "suggestions:state": () => SuggestionsState
   /** Regenerate the suggestions from the conversation now. */
@@ -145,6 +150,9 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "chat:answer-last",
   "chat:clear",
   "chat:screenshot",
+  "area:open",
+  "area:done",
+  "area:cancel",
   "suggestions:state",
   "suggestions:refresh",
   "suggestions:use",

@@ -10,13 +10,31 @@ const MAX_HEIGHT: u32 = 800;
 const JPEG_QUALITY: u8 = 70;
 const MAX_BYTES: usize = 350 * 1024;
 
-pub fn capture_screen() -> Result<Capture, String> {
+/// A part of the screen as fractions of it: left, top, width, height.
+pub type Region = [f64; 4];
+
+/// The region in pixels of a width × height image, kept inside it.
+fn pixels(region: Region, width: u32, height: u32) -> (u32, u32, u32, u32) {
+    let at = |fraction: f64, size: u32| (fraction.clamp(0.0, 1.0) * size as f64).round() as u32;
+    let (x, y) = (at(region[0], width).min(width - 1), at(region[1], height).min(height - 1));
+    (x, y, at(region[2], width).clamp(1, width - x), at(region[3], height).clamp(1, height - y))
+}
+
+pub fn capture_screen(region: Option<Region>) -> Result<Capture, String> {
     let monitors = xcap::Monitor::all().map_err(|e| e.to_string())?;
     let primary = monitors.iter().find(|m| m.is_primary().unwrap_or(false)).or(monitors.first()).ok_or_else(|| t("Screen capture returned an empty image"))?;
     let image = primary.capture_image().map_err(|e| e.to_string())?;
     if image.width() == 0 || image.height() == 0 {
         return Err(t("Screen capture returned an empty image"));
     }
+    // Cropped before shrinking, so small text in the selected part stays readable.
+    let image = match region {
+        Some(r) => {
+            let (x, y, w, h) = pixels(r, image.width(), image.height());
+            xcap::image::imageops::crop_imm(&image, x, y, w, h).to_image()
+        }
+        None => image,
+    };
     let ratio = 1f64.min(MAX_WIDTH as f64 / image.width() as f64).min(MAX_HEIGHT as f64 / image.height() as f64);
     let (width, height) = ((image.width() as f64 * ratio).round() as u32, (image.height() as f64 * ratio).round() as u32);
     let rgb = DynamicImage::ImageRgba8(image).to_rgb8();
@@ -33,4 +51,16 @@ pub fn capture_screen() -> Result<Capture, String> {
         jpeg = encode(quality)?;
     }
     Ok(Capture { base64: base64::engine::general_purpose::STANDARD.encode(&jpeg), width, height })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pixels;
+
+    #[test]
+    fn a_region_stays_inside_the_screen() {
+        assert_eq!(pixels([0.25, 0.5, 0.5, 0.25], 1920, 1080), (480, 540, 960, 270));
+        assert_eq!(pixels([0.9, 0.9, 0.5, 0.5], 100, 100), (90, 90, 10, 10));
+        assert_eq!(pixels([-1.0, 2.0, 0.0, 0.0], 100, 100), (0, 99, 1, 1));
+    }
 }

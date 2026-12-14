@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "내 Claude 구독 사용(Claude Code)",
  "Waiting for the sign-in in your browser…": "브라우저에서 로그인을 기다리는 중…",
  "Arrow cursor": "화살표 커서",
- "The pointer stays an arrow over the app.": "앱 위에서 포인터가 화살표로 유지됩니다."
+ "The pointer stays an arrow over the app.": "앱 위에서 포인터가 화살표로 유지됩니다.",
+ "Analyze part of the screen": "화면 일부 분석",
+ "Drag to select an area. Click or right-click to cancel.": "드래그하여 영역을 선택하세요. 클릭 또는 우클릭하면 취소됩니다."
 }

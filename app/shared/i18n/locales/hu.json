@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "A Claude-előfizetésem használata (Claude Code)",
  "Waiting for the sign-in in your browser…": "Várakozás a bejelentkezésre a böngészőben…",
  "Arrow cursor": "Nyíl kurzor",
- "The pointer stays an arrow over the app.": "Az alkalmazás fölött a mutató nyíl marad."
+ "The pointer stays an arrow over the app.": "Az alkalmazás fölött a mutató nyíl marad.",
+ "Analyze part of the screen": "A képernyő egy részének elemzése",
+ "Drag to select an area. Click or right-click to cancel.": "Húzással jelöljön ki egy területet. Kattintás vagy jobb kattintás: mégse."
 }

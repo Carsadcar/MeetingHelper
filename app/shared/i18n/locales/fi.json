@@ -165,5 +165,7 @@
  "Use my Claude subscription (Claude Code)": "Käytä Claude-tilaustani (Claude Code)",
  "Waiting for the sign-in in your browser…": "Odotetaan kirjautumista selaimessa…",
  "Arrow cursor": "Nuolikohdistin",
- "The pointer stays an arrow over the app.": "Osoitin pysyy nuolena sovelluksen päällä."
+ "The pointer stays an arrow over the app.": "Osoitin pysyy nuolena sovelluksen päällä.",
+ "Analyze part of the screen": "Analysoi osa näytöstä",
+ "Drag to select an area. Click or right-click to cancel.": "Valitse alue vetämällä. Peruuta napsauttamalla vasemmalla tai oikealla."
 }
