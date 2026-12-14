@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Выберите PDF не больше 10 МБ.",
  "Could not read the picture.": "Не удалось прочитать картинку.",
  "Add a picture (or paste it with Ctrl+V)": "Добавить картинку (или вставить через Ctrl+V)",
- "Pictures attached: {n}": "Прикреплено картинок: {n}"
+ "Pictures attached: {n}": "Прикреплено картинок: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Встреча от {when} прервалась: реплик: {lines}, сообщений: {messages}.",
+ "Continue meeting": "Продолжить встречу",
+ "Discard": "Удалить"
 }

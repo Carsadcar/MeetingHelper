@@ -42,6 +42,9 @@ pub struct App {
     pub asr_model: Arc<AsrModel>,
     pub refine: Arc<RefineModels>,
     pub autosave: Arc<TranscriptAutosave>,
+    draft: Arc<crate::draft::Draft>,
+    /// The interrupted meeting found at startup, until the user continues or discards it.
+    saved: Mutex<Option<crate::draft::Saved>>,
     audio: Mutex<Option<AudioCapture>>,
     /// The part of the screen the next capture takes (chosen in the area overlay); the whole screen when None.
     region: Arc<Mutex<Option<crate::screen_capture::Region>>>,
@@ -119,6 +122,8 @@ impl App {
         let transcripts = dirs::document_dir().unwrap_or_else(|| user_data.clone()).join("Meetingly");
         let autosave = TranscriptAutosave::new(transcripts.clone());
         let reports = ReportGenerator::new(llm.clone(), meetings.clone(), settings.clone(), transcripts);
+        let draft = Arc::new(crate::draft::Draft::new(user_data.join("session-draft.jsonl")));
+        let saved = draft.load();
         let windows = Arc::new(WindowManager::new(handle.clone(), bridge));
         handle.manage(windows.clone());
 
@@ -191,6 +196,8 @@ impl App {
             asr_model,
             refine,
             autosave,
+            draft,
+            saved: Mutex::new(saved),
             audio: Mutex::new(None),
             region,
             last_transcript: last_transcript.clone(),
@@ -384,6 +391,41 @@ impl App {
             }
             a.windows.broadcast("session:state", state.clone());
         });
+        // The meeting in progress goes to disk as it happens (draft.rs).
+        let me = Arc::downgrade(self);
+        self.session.events.on("state", move |state| {
+            let Some(a) = me.upgrade() else { return };
+            if state["status"] == "recording" && !a.draft.is_open() {
+                // Starting a new meeting instead of continuing the saved one gives that one up.
+                if a.saved.lock().unwrap().take().is_some() {
+                    a.windows.broadcast("draft:changed", Value::Null);
+                }
+                if let Err(e) = a.draft.begin(a.session.started_at().unwrap_or(0.0), &a.session.segments(), &a.chat.history()) {
+                    crate::warn!("draft", "could not save: {e}");
+                }
+            }
+        });
+        let me = Arc::downgrade(self);
+        self.session.events.on("segment", move |s| {
+            let Some(a) = me.upgrade() else { return };
+            if let Ok(segment) = serde_json::from_value(s.clone()) {
+                a.draft.segment(segment);
+            }
+            // The text file in Documents is brought up to date at once too, not only every minute.
+            if let Err(e) = a.autosave.save() {
+                crate::warn!("session", "could not save the transcript so far: {e}");
+            }
+        });
+        let draft = self.draft.clone();
+        self.session.events.on("ended", move |_| draft.end());
+        let draft = self.draft.clone();
+        self.chat.events.on("message", move |m| {
+            if let Ok(message) = serde_json::from_value(m.clone()) {
+                draft.chat(message);
+            }
+        });
+        let draft = self.draft.clone();
+        self.chat.events.on("cleared", move |_| draft.cleared());
         let w1 = w.clone();
         self.session.events.on("transcript", move |e| w1.broadcast("session:transcript", e.clone()));
         let me = Arc::downgrade(self);
@@ -504,6 +546,34 @@ impl App {
     fn stop_audio(&self) {
         if let Some(c) = self.audio.lock().unwrap().take() {
             c.stop();
+        }
+    }
+
+    pub fn interrupted(&self) -> bool {
+        self.saved.lock().unwrap().is_some()
+    }
+
+    /// What the panel offers to continue: when it started and how much there is.
+    fn draft_state(&self) -> Value {
+        self.saved.lock().unwrap().as_ref().map_or(Value::Null, |s| json!({ "startedAt": s.started_at, "lines": s.segments.len(), "messages": s.chat.len() }))
+    }
+
+    async fn resume_draft(&self) -> Result<Value, String> {
+        let Some(saved) = self.saved.lock().unwrap().take() else { return Ok(Value::Null) };
+        self.windows.broadcast("draft:changed", Value::Null);
+        self.chat.restore(saved.chat.clone());
+        match self.session.resume_saved(saved.started_at, saved.segments.clone()).await {
+            Ok(state) => {
+                if let Some(meeting) = self.session.draft() {
+                    self.autosave.adopt(&meeting);
+                }
+                Ok(state)
+            }
+            Err(e) => {
+                *self.saved.lock().unwrap() = Some(saved);
+                self.windows.broadcast("draft:changed", self.draft_state());
+                Err(e)
+            }
         }
     }
 
@@ -688,6 +758,15 @@ impl App {
             }
             "chat:image" => {
                 self.chat.attach(s(0));
+                ok
+            }
+            "draft:state" => Ok(self.draft_state()),
+            "draft:resume" => self.resume_draft().await,
+            "draft:discard" => {
+                if self.saved.lock().unwrap().take().is_some() {
+                    self.draft.end();
+                    self.windows.broadcast("draft:changed", Value::Null);
+                }
                 ok
             }
             "resume:read" => Ok(json!(self.llm.read_pdf(&s(0)).await.map_err(|e| e.message)?)),

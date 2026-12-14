@@ -264,6 +264,15 @@ impl ChatService {
         self.state.lock().unwrap().history.clone()
     }
 
+    /// The chat of an interrupted meeting, back on screen.
+    pub fn restore(&self, history: Vec<ChatMessage>) {
+        self.state.lock().unwrap().history = history.clone();
+        self.events.emit("cleared", &Value::Null);
+        for m in history {
+            self.events.emit("message", &serde_json::to_value(&m).unwrap_or_default());
+        }
+    }
+
     pub fn clear(&self) {
         {
             let mut st = self.state.lock().unwrap();

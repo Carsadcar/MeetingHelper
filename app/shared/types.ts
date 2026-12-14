@@ -238,6 +238,13 @@ export interface ShotsState {
   count: number
 }
 
+/** An interrupted meeting that can be continued. */
+export interface DraftState {
+  startedAt: number
+  lines: number
+  messages: number
+}
+
 export interface ClaudeStatus {
   installed: boolean
   loggedIn: boolean

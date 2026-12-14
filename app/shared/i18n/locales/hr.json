@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Odaberite PDF do 10 MB.",
  "Could not read the picture.": "Sliku nije moguće pročitati.",
  "Add a picture (or paste it with Ctrl+V)": "Dodaj sliku (ili je zalijepite s Ctrl+V)",
- "Pictures attached: {n}": "Priložene slike: {n}"
+ "Pictures attached: {n}": "Priložene slike: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Sastanak od {when} je prekinut: redaka: {lines}, poruka: {messages}.",
+ "Continue meeting": "Nastavi sastanak",
+ "Discard": "Odbaci"
 }

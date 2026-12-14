@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Valitse enintään 10 Mt:n PDF.",
  "Could not read the picture.": "Kuvaa ei voitu lukea.",
  "Add a picture (or paste it with Ctrl+V)": "Lisää kuva (tai liitä Ctrl+V)",
- "Pictures attached: {n}": "Liitettyjä kuvia: {n}"
+ "Pictures attached: {n}": "Liitettyjä kuvia: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Kokous ({when}) keskeytyi: {lines} riviä, {messages} viestiä.",
+ "Continue meeting": "Jatka kokousta",
+ "Discard": "Hylkää"
 }

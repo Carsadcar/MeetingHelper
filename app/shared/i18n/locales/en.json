@@ -1,6 +1,7 @@
 [
  "(empty reply)",
  "(no description)",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.",
  "API address",
  "API key",
  "Action items",
@@ -54,6 +55,7 @@
  "Close (Esc)",
  "Connection lost, reconnecting ({n}/{max})…",
  "Connection lost. Press resume to reconnect.",
+ "Continue meeting",
  "Copy",
  "Copy transcript",
  "Could not download the speech model: {error}",
@@ -61,6 +63,7 @@
  "Couldn't load the model list: type the model name.",
  "Decisions",
  "Default microphone",
+ "Discard",
  "Discard session",
  "Downloading the speech model, {percent}%. This happens once.",
  "Drag to select an area. Click or right-click to cancel.",

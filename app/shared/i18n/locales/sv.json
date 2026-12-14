@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Välj en PDF på högst 10 MB.",
  "Could not read the picture.": "Bilden kunde inte läsas.",
  "Add a picture (or paste it with Ctrl+V)": "Lägg till en bild (eller klistra in med Ctrl+V)",
- "Pictures attached: {n}": "Bifogade bilder: {n}"
+ "Pictures attached: {n}": "Bifogade bilder: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Ett möte från {when} avbröts: {lines} rader, {messages} meddelanden.",
+ "Continue meeting": "Fortsätt mötet",
+ "Discard": "Släng"
 }

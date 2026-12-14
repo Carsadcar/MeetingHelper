@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Choisissez un PDF de 10 Mo maximum.",
  "Could not read the picture.": "Impossible de lire l’image.",
  "Add a picture (or paste it with Ctrl+V)": "Ajouter une image (ou la coller avec Ctrl+V)",
- "Pictures attached: {n}": "Images jointes : {n}"
+ "Pictures attached: {n}": "Images jointes : {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Une réunion du {when} a été interrompue : {lines} lignes, {messages} messages.",
+ "Continue meeting": "Reprendre la réunion",
+ "Discard": "Abandonner"
 }

@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "10 MB तक की PDF चुनें।",
  "Could not read the picture.": "चित्र पढ़ा नहीं जा सका।",
  "Add a picture (or paste it with Ctrl+V)": "चित्र जोड़ें (या Ctrl+V से चिपकाएँ)",
- "Pictures attached: {n}": "संलग्न चित्र: {n}"
+ "Pictures attached: {n}": "संलग्न चित्र: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} की एक मीटिंग बीच में रुक गई थी: {lines} पंक्तियाँ, {messages} संदेश।",
+ "Continue meeting": "मीटिंग जारी रखें",
+ "Discard": "हटाएँ"
 }

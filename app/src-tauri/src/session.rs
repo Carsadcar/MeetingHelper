@@ -136,19 +136,40 @@ impl RecordingSession {
     }
 
     pub async fn start(&self) -> Result<Value, String> {
+        self.open(now_ms(), vec![]).await
+    }
+
+    /// Goes on with an interrupted meeting: what was said before the interruption is shown again.
+    pub async fn resume_saved(&self, started_at: f64, segments: Vec<Segment>) -> Result<Value, String> {
+        self.open(started_at, segments).await
+    }
+
+    pub fn segments(&self) -> Vec<Segment> {
+        self.state.lock().unwrap().segments.clone()
+    }
+
+    pub fn started_at(&self) -> Option<f64> {
+        self.state.lock().unwrap().started_at
+    }
+
+    async fn open(&self, started_at: f64, restored: Vec<Segment>) -> Result<Value, String> {
         {
             let mut st = self.state.lock().unwrap();
             if st.status != "idle" {
                 drop(st);
                 return Ok(self.state());
             }
-            st.segments.clear();
+            st.segments = restored.clone();
             st.pending.clear();
             st.last_utterance = None;
             st.reconnects = 0;
-            st.started_at = Some(now_ms());
+            st.started_at = Some(started_at);
         }
         self.set_status("connecting", None);
+        for s in restored {
+            let event = TranscriptEvent { text: s.text, is_final: true, speech_final: true, confidence: s.confidence, speaker: s.speaker, channel: s.channel };
+            self.events.emit("transcript", &serde_json::to_value(&event).unwrap_or_default());
+        }
         match self.open_socket().await {
             Ok(()) => {
                 self.set_status("recording", None);
@@ -225,6 +246,7 @@ impl RecordingSession {
         let meeting = self.to_meeting(now_ms());
         self.teardown();
         self.set_status("idle", None);
+        self.events.emit("ended", &Value::Null);
         let meeting = meeting?;
         // The report goes to the AI on the user's key; without one there is none.
         let reports = self.deps.reports.clone().filter(|_| self.deps.settings.get().own_key.is_some());
@@ -265,6 +287,7 @@ impl RecordingSession {
         }
         self.set_status("idle", None);
         if active {
+            self.events.emit("ended", &Value::Null);
             if let Some(f) = &self.deps.on_discarded {
                 f();
             }
@@ -446,6 +469,7 @@ impl RecordingSession {
             pending.push(segment);
             event.speech_final || now_ms() - pending[0].timestamp > UTTERANCE_MAX_MS
         };
+        self.events.emit("segment", &serde_json::to_value(self.state.lock().unwrap().segments.last()).unwrap_or_default());
         if close {
             self.close_utterance(&key);
         }
@@ -584,6 +608,21 @@ mod tests {
         assert_eq!(meetings.list().len(), 1);
         assert_eq!(session.status(), "idle");
         assert!(!s.is_open());
+    }
+
+    #[tokio::test]
+    async fn an_interrupted_meeting_goes_on_where_it_stopped() {
+        let (session, socket, _m) = setup();
+        let shown = Arc::new(Mutex::new(vec![]));
+        let s = shown.clone();
+        session.events.on("transcript", move |e| s.lock().unwrap().push(e["text"].as_str().unwrap().to_string()));
+        let before = Segment { text: "tell me about yourself".into(), channel: Some("them".into()), ..Default::default() };
+        session.resume_saved(1000.0, vec![before]).await.unwrap();
+        assert_eq!((session.status().as_str(), session.started_at()), ("recording", Some(1000.0)));
+        assert_eq!(*shown.lock().unwrap(), vec!["tell me about yourself".to_string()], "back on screen");
+        let socket = socket.lock().unwrap().clone().unwrap();
+        said(&socket, "I am an engineer", "you", true);
+        assert_eq!(session.transcript(), "Them: tell me about yourself\nYou: I am an engineer");
     }
 
     #[tokio::test]

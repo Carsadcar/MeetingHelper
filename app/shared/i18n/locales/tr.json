@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "En fazla 10 MB’lık bir PDF seçin.",
  "Could not read the picture.": "Resim okunamadı.",
  "Add a picture (or paste it with Ctrl+V)": "Resim ekle (veya Ctrl+V ile yapıştır)",
- "Pictures attached: {n}": "Ekli resim: {n}"
+ "Pictures attached: {n}": "Ekli resim: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} tarihli toplantı yarıda kaldı: {lines} satır, {messages} mesaj.",
+ "Continue meeting": "Toplantıya devam et",
+ "Discard": "Sil"
 }

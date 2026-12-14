@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Válasszon legfeljebb 10 MB-os PDF-et.",
  "Could not read the picture.": "A képet nem sikerült beolvasni.",
  "Add a picture (or paste it with Ctrl+V)": "Kép hozzáadása (vagy beillesztés: Ctrl+V)",
- "Pictures attached: {n}": "Csatolt képek: {n}"
+ "Pictures attached: {n}": "Csatolt képek: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "A(z) {when} megbeszélés megszakadt: {lines} sor, {messages} üzenet.",
+ "Continue meeting": "Megbeszélés folytatása",
+ "Discard": "Elvetés"
 }

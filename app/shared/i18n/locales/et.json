@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Valige kuni 10 MB PDF.",
  "Could not read the picture.": "Pilti ei õnnestunud lugeda.",
  "Add a picture (or paste it with Ctrl+V)": "Lisa pilt (või kleebi Ctrl+V abil)",
- "Pictures attached: {n}": "Lisatud pilte: {n}"
+ "Pictures attached: {n}": "Lisatud pilte: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Koosolek ajast {when} katkes: {lines} rida, {messages} sõnumit.",
+ "Continue meeting": "Jätka koosolekut",
+ "Discard": "Hülga"
 }

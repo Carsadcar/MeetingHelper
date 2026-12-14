@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Изберете PDF до 10 MB.",
  "Could not read the picture.": "Картинката не може да бъде прочетена.",
  "Add a picture (or paste it with Ctrl+V)": "Добави картинка (или я поставете с Ctrl+V)",
- "Pictures attached: {n}": "Прикачени картинки: {n}"
+ "Pictures attached: {n}": "Прикачени картинки: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Среща от {when} беше прекъсната: редове: {lines}, съобщения: {messages}.",
+ "Continue meeting": "Продължи срещата",
+ "Discard": "Отхвърли"
 }

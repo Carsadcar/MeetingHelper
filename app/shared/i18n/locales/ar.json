@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "اختر ملف PDF لا يتجاوز 10 ميغابايت.",
  "Could not read the picture.": "تعذّرت قراءة الصورة.",
  "Add a picture (or paste it with Ctrl+V)": "إضافة صورة (أو لصقها بـ Ctrl+V)",
- "Pictures attached: {n}": "الصور المرفقة: {n}"
+ "Pictures attached: {n}": "الصور المرفقة: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "انقطع اجتماع بدأ في {when}: {lines} سطرًا، {messages} رسائل.",
+ "Continue meeting": "متابعة الاجتماع",
+ "Discard": "تجاهل"
 }

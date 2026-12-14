@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "请选择不超过 10 MB 的 PDF。",
  "Could not read the picture.": "无法读取图片。",
  "Add a picture (or paste it with Ctrl+V)": "添加图片（或用 Ctrl+V 粘贴）",
- "Pictures attached: {n}": "已添加图片：{n}"
+ "Pictures attached: {n}": "已添加图片：{n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} 的会议被中断：{lines} 行，{messages} 条消息。",
+ "Continue meeting": "继续会议",
+ "Discard": "丢弃"
 }

@@ -7,6 +7,7 @@ pub mod asr_model;
 pub mod audio_capture;
 pub mod chat;
 pub mod claude_code;
+pub mod draft;
 mod chat_sim;
 pub mod events;
 pub mod i18n;
@@ -110,6 +111,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             tauri_app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             app.windows.create_main();
+            // An interrupted meeting is offered at once.
+            if app.interrupted() && std::env::var("IGPT_SMOKE").is_err() {
+                app.windows.show_panel("answers", true);
+            }
             if let Err(e) = app.create_tray() {
                 crate::warn!("app", "tray: {e}");
             }

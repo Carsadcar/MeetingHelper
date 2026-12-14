@@ -9,6 +9,7 @@ import type {
   SessionState,
   OwnKeyInput,
   ClaudeStatus,
+  DraftState,
   ShotsState,
   Settings,
   SettingsView,
@@ -54,6 +55,10 @@ export interface InvokeMap {
   /** Stops transcription, saves the meeting, returns it (null when nothing was said). */
   "session:finish": () => Meeting | null
   "session:cancel": () => SessionState
+  /** The meeting interrupted by a crash or a power cut, if one was found at startup. */
+  "draft:state": () => DraftState | null
+  "draft:resume": () => void
+  "draft:discard": () => void
   "session:audio": (pcm16: ArrayBuffer) => void
   "session:transcript": () => string
   /** The most recent finished utterance, if any. */
@@ -119,6 +124,7 @@ export interface EventMap {
   "chat:chunk": ChatChunk
   "chat:busy": boolean
   "chat:cleared": undefined
+  "draft:changed": DraftState | null
   "shots:changed": ShotsState
   "suggestions:state": SuggestionsState
   "meetings:changed": undefined
@@ -154,6 +160,9 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "session:resume",
   "session:finish",
   "session:cancel",
+  "draft:state",
+  "draft:resume",
+  "draft:discard",
   "session:audio",
   "session:transcript",
   "session:last-utterance",
@@ -196,6 +205,7 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "chat:chunk",
   "chat:busy",
   "chat:cleared",
+  "draft:changed",
   "shots:changed",
   "suggestions:state",
   "meetings:changed",

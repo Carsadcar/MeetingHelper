@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Kies een PDF van maximaal 10 MB.",
  "Could not read the picture.": "De afbeelding kon niet worden gelezen.",
  "Add a picture (or paste it with Ctrl+V)": "Afbeelding toevoegen (of plakken met Ctrl+V)",
- "Pictures attached: {n}": "Bijgevoegde afbeeldingen: {n}"
+ "Pictures attached: {n}": "Bijgevoegde afbeeldingen: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Een vergadering van {when} is onderbroken: {lines} regels, {messages} berichten.",
+ "Continue meeting": "Vergadering hervatten",
+ "Discard": "Verwijderen"
 }

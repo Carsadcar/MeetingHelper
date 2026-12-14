@@ -124,6 +124,14 @@ impl TranscriptAutosave {
         result
     }
 
+    /// The file an interrupted meeting already has: it goes on in that one instead of starting a second.
+    pub fn adopt(&self, m: &Meeting) {
+        let file = self.dir.join(transcript_file_name(m.start_time, &m.title));
+        if file.exists() {
+            *self.state.lock().unwrap() = (Some(file), 0);
+        }
+    }
+
     pub fn discard(&self) {
         let mut st = self.state.lock().unwrap();
         if let Some(f) = st.0.take() {

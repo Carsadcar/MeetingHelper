@@ -187,5 +187,8 @@
  "Choose a PDF up to 10 MB.": "Vælg en PDF på højst 10 MB.",
  "Could not read the picture.": "Billedet kunne ikke læses.",
  "Add a picture (or paste it with Ctrl+V)": "Tilføj et billede (eller indsæt med Ctrl+V)",
- "Pictures attached: {n}": "Vedhæftede billeder: {n}"
+ "Pictures attached: {n}": "Vedhæftede billeder: {n}",
+ "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Et møde fra {when} blev afbrudt: {lines} linjer, {messages} beskeder.",
+ "Continue meeting": "Fortsæt mødet",
+ "Discard": "Kassér"
 }

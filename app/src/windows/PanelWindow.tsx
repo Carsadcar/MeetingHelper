@@ -16,6 +16,7 @@ import {
   type AutoAnswerMode,
   type ChatChunk,
   type ClaudeStatus,
+  type DraftState,
   type ChatMessage,
   type LanguageCode,
   type OwnKeyView,
@@ -120,6 +121,7 @@ export function PanelWindow() {
             </span>
           </div>
         )}
+        <Interrupted />
         <div className="flex min-h-0 flex-1">
           {rail && <Suggestions state={suggestions} onOff={() => void update({ suggestions: false })} />}
           <div className="flex min-w-0 flex-1 flex-col">
@@ -185,6 +187,42 @@ function useDragToolbar() {
     onPointerUp: end,
     onPointerCancel: end
   }
+}
+
+/** Offered after a crash or a power cut: the meeting goes on with its transcript and chat. */
+function Interrupted() {
+  const [draft, setDraft] = useState<DraftState | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    void api.invoke("draft:state").then(setDraft)
+  }, [])
+  useEvent("draft:changed", setDraft)
+  if (!draft) return null
+  const when = new Date(draft.startedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })
+  return (
+    <div className="border-b border-sky-400/20 bg-sky-500/10 px-2.5 py-1.5 text-[11.5px] text-sky-100">
+      <div className="flex items-center gap-1.5">
+        <span className="min-w-0 flex-1 leading-snug">
+          {t("A meeting from {when} was interrupted: {lines} lines, {messages} messages.", { when, lines: draft.lines, messages: draft.messages })}
+        </span>
+        <Button
+          variant="primary"
+          size="sm"
+          className="h-6 px-2.5 text-[11px]"
+          onClick={() => {
+            setError(null)
+            void api.invoke("draft:resume").catch((err) => setError(invokeError(err)))
+          }}
+        >
+          {t("Continue meeting")}
+        </Button>
+        <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => void api.invoke("draft:discard")}>
+          {t("Discard")}
+        </Button>
+      </div>
+      {error && <p className="selectable mt-1 text-[11px] text-rose-300">{error}</p>}
+    </div>
+  )
 }
 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
