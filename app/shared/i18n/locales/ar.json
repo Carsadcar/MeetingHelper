@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "الصور المرفقة: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "انقطع اجتماع بدأ في {when}: {lines} سطرًا، {messages} رسائل.",
  "Continue meeting": "متابعة الاجتماع",
- "Discard": "تجاهل"
+ "Discard": "تجاهل",
+ "Resize": "تغيير الحجم"
 }

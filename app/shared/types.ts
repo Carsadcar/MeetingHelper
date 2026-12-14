@@ -104,6 +104,10 @@ export const SPOKEN_LENGTHS: Record<AnswerLength, string> = {
   auto: "Keep the text read aloud as long as the question needs, usually 3 to 5 sentences."
 }
 
+/** Diagrams are drawn in the answer (src/lib/diagrams.ts). */
+export const DIAGRAM_HINT =
+  "When a diagram or chart makes the answer clearer, or one is asked for, add it after the text as a ```mermaid code block: flowchart, sequenceDiagram, classDiagram, erDiagram, pie or xychart-beta. Keep it small, with short labels, quoting labels that contain punctuation. Never draw with ASCII characters, and add no diagram when words are enough."
+
 export const ANSWER_LENGTHS: Record<AnswerLength, { label: string; instruction: string }> = {
   short: {
     label: "Short",

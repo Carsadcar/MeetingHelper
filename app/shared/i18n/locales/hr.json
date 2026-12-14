@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Priložene slike: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Sastanak od {when} je prekinut: redaka: {lines}, poruka: {messages}.",
  "Continue meeting": "Nastavi sastanak",
- "Discard": "Odbaci"
+ "Discard": "Odbaci",
+ "Resize": "Promijeni veličinu"
 }

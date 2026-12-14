@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Vedlagte bilder: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Et møte fra {when} ble avbrutt: {lines} linjer, {messages} meldinger.",
  "Continue meeting": "Fortsett møtet",
- "Discard": "Forkast"
+ "Discard": "Forkast",
+ "Resize": "Endre størrelse"
 }

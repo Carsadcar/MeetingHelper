@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Přiložené obrázky: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Schůzka z {when} byla přerušena: řádků: {lines}, zpráv: {messages}.",
  "Continue meeting": "Pokračovat ve schůzce",
- "Discard": "Zahodit"
+ "Discard": "Zahodit",
+ "Resize": "Změnit velikost"
 }

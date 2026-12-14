@@ -222,6 +222,7 @@ pub fn compose_system_prompt(prompt: &Prompt, answer_length: &str, answer_style:
         SHARED.answer_lengths.get(answer_length).or_else(|| SHARED.answer_lengths.get("auto")).map(|l| l.instruction.clone()).unwrap_or_default()
     };
     parts.push(length);
+    parts.push(SHARED.diagram_hint.clone());
     parts.push(language_instruction.to_string());
     parts.join("\n\n")
 }

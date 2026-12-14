@@ -27,7 +27,8 @@ fn spec(kind: &str) -> Spec {
     if kind == "main" {
         Spec { width: 360.0, height: 44.0, min_w: 200.0, min_h: 32.0, max_w: 900.0, max_h: 120.0, resizable: false, focusable: true }
     } else {
-        Spec { width: 528.0, height: 380.0, min_w: 380.0, min_h: 220.0, max_w: 900.0, max_h: 800.0, resizable: true, focusable: true }
+        // No upper limit on the panel: a large diagram can take the whole screen.
+        Spec { width: 528.0, height: 380.0, min_w: 380.0, min_h: 220.0, max_w: 10_000.0, max_h: 10_000.0, resizable: true, focusable: true }
     }
 }
 
@@ -54,6 +55,31 @@ struct State {
     quitting: bool,
     /// Windows whose page hasn't loaded yet, and whether a reveal waits for it (Electron's ready-to-show).
     loading: std::collections::HashMap<String, bool>,
+}
+
+/// Where the toolbar may be: itself and the panel hanging under it, if shown, stay on the screen. A panel larger
+/// than the screen can't be kept inside, so it doesn't hold the toolbar back in that direction.
+fn keep_on_screen((x, y): (f64, f64), (width, height): (f64, f64), panel: Option<(f64, f64)>, area: (f64, f64, f64, f64)) -> (f64, f64) {
+    let (mut side, mut below) = (0.0, 0.0);
+    if let Some((w, h)) = panel {
+        if w <= area.2 {
+            side = ((w - width) / 2.0).max(0.0);
+        }
+        if height + h - PANEL_OVERLAP <= area.3 {
+            below = h - PANEL_OVERLAP;
+        }
+    }
+    (clamp(x, area.0 + side, area.0 + area.2 - width - side).round(), clamp(y, area.1, area.1 + area.3 - height - below).round())
+}
+
+/// The toolbar and the resized panel as one block on the screen. Windows can stretch the panel to the full height
+/// (its edge dragged to the screen's edge) right over the toolbar: then the toolbar goes just above the panel's top,
+/// or to the top of the screen, and the panel starts under it. Returns (toolbar y, panel y, panel height).
+fn fit_block(main_y: f64, main_h: f64, panel_y: f64, panel_h: f64, area: (f64, f64, f64, f64)) -> (f64, f64, f64) {
+    let covering = panel_y < main_y + main_h - PANEL_OVERLAP - 1.0;
+    let main_y = if covering { (panel_y - main_h + PANEL_OVERLAP).max(area.1) } else { main_y };
+    let top = if covering { main_y + main_h - PANEL_OVERLAP } else { panel_y };
+    (main_y, top, panel_h.min(area.1 + area.3 - top))
 }
 
 pub struct WindowManager {
@@ -271,9 +297,41 @@ impl WindowManager {
     pub fn move_main(&self, dx: f64, dy: f64) {
         let Some(w) = self.get("main") else { return };
         let (x, y, width, height) = Self::rect(&w);
-        let a = self.work_area();
-        let _ = w.set_position(LogicalPosition::new(clamp(x + dx * MOVE_STEP, a.0, a.0 + a.2 - width), clamp(y + dy * MOVE_STEP, a.1, a.1 + a.3 - height)));
+        let (x, y) = keep_on_screen((x + dx * MOVE_STEP, y + dy * MOVE_STEP), (width, height), self.panel_size(), self.work_area());
+        let _ = w.set_position(LogicalPosition::new(x, y));
         self.layout_children();
+    }
+
+    /// The panel's size while it is shown.
+    fn panel_size(&self) -> Option<(f64, f64)> {
+        let w = self.get("chat").filter(|w| w.is_visible().unwrap_or(false))?;
+        let r = Self::rect(&w);
+        Some((r.2, r.3))
+    }
+
+    /// The panel was resized (from its corner or an edge): it stays on screen under the toolbar, and the toolbar
+    /// moves over its middle.
+    fn follow_panel(&self) {
+        let (Some(main), Some(chat)) = (self.get("main"), self.get("chat").filter(|w| w.is_visible().unwrap_or(false))) else { return };
+        if chat.is_maximized().unwrap_or(false) {
+            let _ = chat.unmaximize();
+        }
+        let (x, y, width, height) = Self::rect(&main);
+        let panel = Self::rect(&chat);
+        let area = self.work_area();
+        let (new_y, top, tall) = fit_block(y, height, panel.1, panel.3, area);
+        let wide = panel.2.min(area.2);
+        let left = clamp(panel.0, area.0, area.0 + area.2 - wide);
+        if (top - panel.1).abs() >= 1.0 || (left - panel.0).abs() >= 1.0 {
+            let _ = chat.set_position(LogicalPosition::new(left.round(), top.round()));
+        }
+        if (tall - panel.3).abs() >= 1.0 || (wide - panel.2).abs() >= 1.0 {
+            let _ = chat.set_size(LogicalSize::new(wide, tall));
+        }
+        let wanted = (left + (wide - width) / 2.0).round();
+        if (wanted - x).abs() >= 1.0 || (new_y - y).abs() >= 1.0 {
+            let _ = main.set_position(LogicalPosition::new(wanted, new_y.round()));
+        }
     }
 
     /// Dragging the panel's header moves the toolbar (the panel follows): offsets from where the drag started.
@@ -286,7 +344,9 @@ impl WindowManager {
             }
             "move" => {
                 let Some((x, y)) = self.state.lock().unwrap().drag_origin else { return };
-                let _ = w.set_position(LogicalPosition::new((x + dx).round(), (y + dy).round()));
+                let (_, _, width, height) = Self::rect(&w);
+                let (x, y) = keep_on_screen((x + dx, y + dy), (width, height), self.panel_size(), self.work_area());
+                let _ = w.set_position(LogicalPosition::new(x, y));
                 self.layout_children();
             }
             _ => self.state.lock().unwrap().drag_origin = None,
@@ -450,6 +510,15 @@ impl WindowManager {
                 }
                 _ => {}
             });
+        } else if kind == "chat" {
+            let app = self.app.clone();
+            w.on_window_event(move |e| {
+                if let tauri::WindowEvent::Resized(_) = e {
+                    if let Some(wm) = app.try_state::<std::sync::Arc<WindowManager>>() {
+                        wm.follow_panel();
+                    }
+                }
+            });
         }
         Ok(w)
     }
@@ -540,7 +609,32 @@ impl WindowManager {
 
 #[cfg(test)]
 mod tests {
-    use super::is_app_url;
+    use super::{fit_block, is_app_url, keep_on_screen};
+
+    #[test]
+    fn a_panel_stretched_to_the_full_height_goes_under_the_toolbar() {
+        let area = (0.0, 0.0, 1000.0, 800.0);
+        // Snapped from the top of the screen to the bottom, over a toolbar at y 40.
+        assert_eq!(fit_block(40.0, 44.0, 0.0, 800.0, area), (0.0, 40.0, 760.0));
+        // Already under the toolbar and on screen: nothing moves.
+        assert_eq!(fit_block(40.0, 44.0, 80.0, 380.0, area), (40.0, 80.0, 380.0));
+        // Past the bottom: cut at the screen's edge.
+        assert_eq!(fit_block(40.0, 44.0, 80.0, 900.0, area), (40.0, 80.0, 720.0));
+        // Its top edge pulled up over the toolbar: the toolbar goes up with it.
+        assert_eq!(fit_block(300.0, 44.0, 200.0, 400.0, area), (160.0, 200.0, 400.0));
+    }
+
+    #[test]
+    fn the_toolbar_stops_where_its_panel_reaches_the_edge() {
+        let area = (0.0, 0.0, 1000.0, 800.0);
+        let move_to = |x, y, panel| keep_on_screen((x, y), (300.0, 40.0), panel, area);
+        assert_eq!(move_to(-500.0, 900.0, None), (0.0, 760.0));
+        // A 500 wide panel sticks out 100 on each side of the toolbar.
+        assert_eq!(move_to(-500.0, 900.0, Some((500.0, 300.0))), (100.0, 464.0));
+        assert_eq!(move_to(5000.0, -10.0, Some((500.0, 300.0))), (600.0, 0.0));
+        // Larger than the screen: it does not pin the toolbar down.
+        assert_eq!(move_to(-500.0, 900.0, Some((2000.0, 2000.0))), (0.0, 760.0));
+    }
 
     #[test]
     fn only_the_apps_own_page_may_load() {

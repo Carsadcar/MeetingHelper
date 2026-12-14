@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Imagini atașate: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "O întâlnire din {when} a fost întreruptă: {lines} rânduri, {messages} mesaje.",
  "Continue meeting": "Continuă întâlnirea",
- "Discard": "Renunță"
+ "Discard": "Renunță",
+ "Resize": "Redimensionează"
 }

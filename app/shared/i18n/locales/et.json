@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Lisatud pilte: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Koosolek ajast {when} katkes: {lines} rida, {messages} sõnumit.",
  "Continue meeting": "Jätka koosolekut",
- "Discard": "Hülga"
+ "Discard": "Hülga",
+ "Resize": "Muuda suurust"
 }

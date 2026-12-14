@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Liitettyjä kuvia: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Kokous ({when}) keskeytyi: {lines} riviä, {messages} viestiä.",
  "Continue meeting": "Jatka kokousta",
- "Discard": "Hylkää"
+ "Discard": "Hylkää",
+ "Resize": "Muuta kokoa"
 }

@@ -198,6 +198,7 @@
       "format": "Lay out every answer to be read at a glance while speaking: first the answer itself as one bold sentence, then 2 to 4 catch points as bullets the user can expand on out loud, each a fragment of 3 to 8 words, not a sentence. No headings. Then a line with only --- and under it the same answer as text the user reads aloud word for word: short, natural, connected sentences, no bullets or bold."
     }
   },
+  "diagramHint": "When a diagram or chart makes the answer clearer, or one is asked for, add it after the text as a ```mermaid code block: flowchart, sequenceDiagram, classDiagram, erDiagram, pie or xychart-beta. Keep it small, with short labels, quoting labels that contain punctuation. Never draw with ASCII characters, and add no diagram when words are enough.",
   "spokenLengths": {
     "short": "Keep the text read aloud to 2 or 3 sentences.",
     "medium": "Let the text read aloud run to 6 sentences or so, with the key details.",

@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "已添加图片：{n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} 的会议被中断：{lines} 行，{messages} 条消息。",
  "Continue meeting": "继续会议",
- "Discard": "丢弃"
+ "Discard": "丢弃",
+ "Resize": "调整大小"
 }

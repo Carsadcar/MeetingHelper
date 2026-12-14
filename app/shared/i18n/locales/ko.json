@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "첨부한 사진: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} 회의가 중단되었습니다: {lines}줄, 메시지 {messages}개.",
  "Continue meeting": "회의 계속하기",
- "Discard": "버리기"
+ "Discard": "버리기",
+ "Resize": "크기 조절"
 }

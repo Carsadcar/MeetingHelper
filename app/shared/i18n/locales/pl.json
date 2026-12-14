@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Załączone obrazy: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Spotkanie z {when} zostało przerwane: wierszy: {lines}, wiadomości: {messages}.",
  "Continue meeting": "Kontynuuj spotkanie",
- "Discard": "Odrzuć"
+ "Discard": "Odrzuć",
+ "Resize": "Zmień rozmiar"
 }

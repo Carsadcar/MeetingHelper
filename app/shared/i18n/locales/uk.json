@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Прикріплено зображень: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Зустріч від {when} перервалася: реплік: {lines}, повідомлень: {messages}.",
  "Continue meeting": "Продовжити зустріч",
- "Discard": "Видалити"
+ "Discard": "Видалити",
+ "Resize": "Змінити розмір"
 }

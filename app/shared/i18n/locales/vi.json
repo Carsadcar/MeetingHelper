@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Ảnh đính kèm: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Cuộc họp lúc {when} bị gián đoạn: {lines} dòng, {messages} tin nhắn.",
  "Continue meeting": "Tiếp tục cuộc họp",
- "Discard": "Bỏ"
+ "Discard": "Bỏ",
+ "Resize": "Đổi kích thước"
 }

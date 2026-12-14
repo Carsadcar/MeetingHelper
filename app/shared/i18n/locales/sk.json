@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Priložené obrázky: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Stretnutie z {when} sa prerušilo: riadkov: {lines}, správ: {messages}.",
  "Continue meeting": "Pokračovať v stretnutí",
- "Discard": "Zahodiť"
+ "Discard": "Zahodiť",
+ "Resize": "Zmeniť veľkosť"
 }

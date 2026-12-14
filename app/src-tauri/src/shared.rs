@@ -40,6 +40,7 @@ pub struct Shared {
     pub answer_lengths: BTreeMap<String, AnswerLength>,
     pub answer_styles: BTreeMap<String, AnswerStyle>,
     pub spoken_lengths: BTreeMap<String, String>,
+    pub diagram_hint: String,
     pub default_shortcuts: BTreeMap<String, String>,
     pub legacy_default_shortcuts: BTreeMap<String, String>,
     pub retired_default_shortcuts: BTreeMap<String, String>,

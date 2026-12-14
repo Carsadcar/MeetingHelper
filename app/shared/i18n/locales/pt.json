@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "Imagens anexadas: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Uma reunião de {when} foi interrompida: {lines} linhas, {messages} mensagens.",
  "Continue meeting": "Continuar reunião",
- "Discard": "Descartar"
+ "Discard": "Descartar",
+ "Resize": "Redimensionar"
 }

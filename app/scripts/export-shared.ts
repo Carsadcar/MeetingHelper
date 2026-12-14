@@ -11,6 +11,7 @@ const out = {
   answerFormat: types.ANSWER_FORMAT,
   answerLengths: types.ANSWER_LENGTHS,
   answerStyles: types.ANSWER_STYLES,
+  diagramHint: types.DIAGRAM_HINT,
   spokenLengths: types.SPOKEN_LENGTHS,
   defaultShortcuts: types.DEFAULT_SHORTCUTS,
   legacyDefaultShortcuts: types.LEGACY_DEFAULT_SHORTCUTS,

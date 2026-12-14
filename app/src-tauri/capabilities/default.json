@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "The app's own windows: commands and events only.",
   "windows": ["main", "chat", "area"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-start-resize-dragging"]
 }

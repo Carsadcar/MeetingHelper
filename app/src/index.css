@@ -108,3 +108,9 @@ html[data-arrow-cursor="true"],
 html[data-arrow-cursor="true"] * {
   cursor: default !important;
 }
+
+/* Diagrams in answers: drawn at their natural size, scrolled sideways when wider than the panel. */
+.md .diagram {
+  margin: 6px 0;
+  overflow-x: auto;
+}

@@ -37,6 +37,12 @@ describe("renderMarkdown", () => {
   it("renders numbered lists, also right after a line", () => {
     expect(renderMarkdown("Steps:\n1. measure\n2) fix")).toBe("<p>Steps:</p><ol><li>measure</li><li>fix</li></ol>")
   })
+  it("marks finished mermaid blocks to be drawn, and no other code", () => {
+    expect(renderMarkdown("```mermaid\ngraph TD; A-->B\n```")).toContain('<pre class="mermaid-source"><code>graph TD; A--&gt;B</code></pre>')
+    expect(renderMarkdown("```js\nlet a\n```")).not.toContain("mermaid-source")
+    expect(renderMarkdown("```mermaid\ngraph TD; A-->B")).not.toContain("mermaid-source")
+  })
+
   it("renders bold, inline code, lists and fenced code", () => {
     const html = renderMarkdown("**bold** and `code`\n\n- one\n- two\n\n```js\nlet a = 1 < 2\n```")
     expect(html).toContain("<strong>bold</strong>")

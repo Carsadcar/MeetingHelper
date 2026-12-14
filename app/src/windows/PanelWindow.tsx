@@ -71,7 +71,8 @@ export function PanelWindow() {
   const dragToolbar = useDragToolbar()
 
   return (
-    <div className="flex h-screen w-full flex-col p-1">
+    <div className="relative flex h-screen w-full flex-col p-1">
+      <ResizeCorner />
       <div className="glass flex h-full w-full flex-col overflow-hidden">
         <header {...dragToolbar} className="flex h-9 shrink-0 cursor-grab select-none items-center gap-1 border-b border-white/10 pl-1 pr-1">
           <div className="no-drag flex items-center rounded-md bg-white/[0.04] p-0.5">
@@ -221,6 +222,26 @@ function Interrupted() {
         </Button>
       </div>
       {error && <p className="selectable mt-1 text-[11px] text-rose-300">{error}</p>}
+    </div>
+  )
+}
+
+/**
+ * The bottom-right corner, to pull width and height at once: the window has no frame, and its own corner is rounded
+ * off and see-through, so clicks there go to what is behind.
+ */
+function ResizeCorner() {
+  const resize = (e: React.PointerEvent) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    const tauri = (window as unknown as { __TAURI__: { window: { getCurrentWindow(): { startResizeDragging(to: string): Promise<void> } } } }).__TAURI__
+    void tauri.window.getCurrentWindow().startResizeDragging("SouthEast")
+  }
+  return (
+    <div onPointerDown={resize} title={t("Resize")} className="no-drag absolute bottom-1 right-1 z-10 flex h-3.5 w-3.5 cursor-nwse-resize items-end justify-end p-0.5 text-white/35 hover:text-white">
+      <svg viewBox="0 0 8 8" className="h-2 w-2" stroke="currentColor" strokeWidth="1.2" aria-hidden>
+        <path d="M7 1 1 7M7 4.5 4.5 7" />
+      </svg>
     </div>
   )
 }

@@ -190,5 +190,6 @@
  "Pictures attached: {n}": "संलग्न चित्र: {n}",
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} की एक मीटिंग बीच में रुक गई थी: {lines} पंक्तियाँ, {messages} संदेश।",
  "Continue meeting": "मीटिंग जारी रखें",
- "Discard": "हटाएँ"
+ "Discard": "हटाएँ",
+ "Resize": "आकार बदलें"
 }
