@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} tarihli toplantı yarıda kaldı: {lines} satır, {messages} mesaj.",
  "Continue meeting": "Toplantıya devam et",
  "Discard": "Sil",
- "Resize": "Yeniden boyutlandır"
+ "Resize": "Yeniden boyutlandır",
+ "Job description": "İş tanımı",
+ "Paste the text of the job you are interviewing for.": "Görüşmeye girdiğiniz işin metnini yapıştırın."
 }

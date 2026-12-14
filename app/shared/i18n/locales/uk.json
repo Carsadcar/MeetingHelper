@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Зустріч від {when} перервалася: реплік: {lines}, повідомлень: {messages}.",
  "Continue meeting": "Продовжити зустріч",
  "Discard": "Видалити",
- "Resize": "Змінити розмір"
+ "Resize": "Змінити розмір",
+ "Job description": "Вакансія",
+ "Paste the text of the job you are interviewing for.": "Вставте текст вакансії, на яку йде співбесіда."
 }

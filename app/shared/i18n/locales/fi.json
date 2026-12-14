@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Kokous ({when}) keskeytyi: {lines} riviä, {messages} viestiä.",
  "Continue meeting": "Jatka kokousta",
  "Discard": "Hylkää",
- "Resize": "Muuta kokoa"
+ "Resize": "Muuta kokoa",
+ "Job description": "Työpaikkailmoitus",
+ "Paste the text of the job you are interviewing for.": "Liitä sen työpaikan teksti, jonka haastattelussa olet."
 }

@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Sastanak od {when} je prekinut: redaka: {lines}, poruka: {messages}.",
  "Continue meeting": "Nastavi sastanak",
  "Discard": "Odbaci",
- "Resize": "Promijeni veličinu"
+ "Resize": "Promijeni veličinu",
+ "Job description": "Opis radnog mjesta",
+ "Paste the text of the job you are interviewing for.": "Zalijepite tekst oglasa za posao za koji je razgovor."
 }

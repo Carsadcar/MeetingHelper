@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Koosolek ajast {when} katkes: {lines} rida, {messages} sõnumit.",
  "Continue meeting": "Jätka koosolekut",
  "Discard": "Hülga",
- "Resize": "Muuda suurust"
+ "Resize": "Muuda suurust",
+ "Job description": "Ametikoha kirjeldus",
+ "Paste the text of the job you are interviewing for.": "Kleepige selle töökoha tekst, mille intervjuul olete."
 }

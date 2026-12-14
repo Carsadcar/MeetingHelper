@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Cuộc họp lúc {when} bị gián đoạn: {lines} dòng, {messages} tin nhắn.",
  "Continue meeting": "Tiếp tục cuộc họp",
  "Discard": "Bỏ",
- "Resize": "Đổi kích thước"
+ "Resize": "Đổi kích thước",
+ "Job description": "Mô tả công việc",
+ "Paste the text of the job you are interviewing for.": "Dán nội dung tin tuyển dụng bạn đang phỏng vấn."
 }

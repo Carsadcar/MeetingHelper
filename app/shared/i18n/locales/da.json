@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Et møde fra {when} blev afbrudt: {lines} linjer, {messages} beskeder.",
  "Continue meeting": "Fortsæt mødet",
  "Discard": "Kassér",
- "Resize": "Skift størrelse"
+ "Resize": "Skift størrelse",
+ "Job description": "Stillingsopslag",
+ "Paste the text of the job you are interviewing for.": "Indsæt teksten for den stilling, du skal til samtale om."
 }

@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Se interrumpió una reunión del {when}: {lines} líneas, {messages} mensajes.",
  "Continue meeting": "Continuar reunión",
  "Discard": "Descartar",
- "Resize": "Cambiar tamaño"
+ "Resize": "Cambiar tamaño",
+ "Job description": "Descripción del puesto",
+ "Paste the text of the job you are interviewing for.": "Pega el texto del puesto para el que te entrevistan."
 }

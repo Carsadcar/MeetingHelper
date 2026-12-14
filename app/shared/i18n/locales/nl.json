@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Een vergadering van {when} is onderbroken: {lines} regels, {messages} berichten.",
  "Continue meeting": "Vergadering hervatten",
  "Discard": "Verwijderen",
- "Resize": "Formaat wijzigen"
+ "Resize": "Formaat wijzigen",
+ "Job description": "Vacaturetekst",
+ "Paste the text of the job you are interviewing for.": "Plak de tekst van de vacature waarvoor je solliciteert."
 }

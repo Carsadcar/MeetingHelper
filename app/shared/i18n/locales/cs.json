@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Schůzka z {when} byla přerušena: řádků: {lines}, zpráv: {messages}.",
  "Continue meeting": "Pokračovat ve schůzce",
  "Discard": "Zahodit",
- "Resize": "Změnit velikost"
+ "Resize": "Změnit velikost",
+ "Job description": "Popis pozice",
+ "Paste the text of the job you are interviewing for.": "Vložte text pozice, na kterou jdete na pohovor."
 }

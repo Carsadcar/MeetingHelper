@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "O întâlnire din {when} a fost întreruptă: {lines} rânduri, {messages} mesaje.",
  "Continue meeting": "Continuă întâlnirea",
  "Discard": "Renunță",
- "Resize": "Redimensionează"
+ "Resize": "Redimensionează",
+ "Job description": "Descrierea postului",
+ "Paste the text of the job you are interviewing for.": "Lipiți textul postului pentru care este interviul."
 }

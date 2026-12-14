@@ -919,10 +919,11 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
   )
 }
 
-/** The resume and the notes of the active instruction: what the answers know about the user. */
+/** The resume, the vacancy and the notes of the active instruction: what the answers know about the user. */
 function AboutMe({ settings, update }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void> }) {
   const prompt = settings.prompts.find((p) => p.id === settings.activePromptId) ?? settings.prompts[0]
   const [resume, setResume] = useState(prompt?.resume ?? "")
+  const [vacancy, setVacancy] = useState(prompt?.vacancy ?? "")
   const [notes, setNotes] = useState(prompt?.notes ?? "")
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -930,13 +931,13 @@ function AboutMe({ settings, update }: { settings: SettingsView; update: (patch:
 
   // Saved a moment after typing stops, and when the field is left.
   const save = () => {
-    if (!prompt || (resume === (prompt.resume ?? "") && notes === (prompt.notes ?? ""))) return
-    void update({ prompts: settings.prompts.map((p) => (p.id === prompt.id ? { ...p, resume, notes } : p)) })
+    if (!prompt || (resume === (prompt.resume ?? "") && vacancy === (prompt.vacancy ?? "") && notes === (prompt.notes ?? ""))) return
+    void update({ prompts: settings.prompts.map((p) => (p.id === prompt.id ? { ...p, resume, vacancy, notes } : p)) })
   }
   useEffect(() => {
     const timer = setTimeout(save, 700)
     return () => clearTimeout(timer)
-  }, [resume, notes])
+  }, [resume, vacancy, notes])
 
   const upload = async (pdf: File) => {
     setError(null)
@@ -979,6 +980,8 @@ function AboutMe({ settings, update }: { settings: SettingsView; update: (patch:
       </div>
       <textarea rows={5} className={area} value={resume} disabled={reading} onChange={(e) => setResume(e.target.value)} onBlur={save} placeholder={t("Paste your resume or upload a PDF.")} aria-label={t("My resume")} />
       {error && <p className="selectable text-[11px] text-rose-300">{error}</p>}
+      <div className="text-[12px] font-medium text-white/90">{t("Job description")}</div>
+      <textarea rows={4} className={area} value={vacancy} onChange={(e) => setVacancy(e.target.value)} onBlur={save} placeholder={t("Paste the text of the job you are interviewing for.")} aria-label={t("Job description")} />
       <div className="text-[12px] font-medium text-white/90">{t("Notes")}</div>
       <textarea rows={3} className={area} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={save} placeholder={t("Anything the answers should take into account.")} aria-label={t("Notes")} />
     </div>

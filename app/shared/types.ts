@@ -129,6 +129,8 @@ export interface Prompt {
   content: string
   /** The user's resume as plain text. */
   resume?: string
+  /** The job the user is interviewing for. */
+  vacancy?: string
   /** Anything else the answers should take into account. */
   notes?: string
 }

@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "انقطع اجتماع بدأ في {when}: {lines} سطرًا، {messages} رسائل.",
  "Continue meeting": "متابعة الاجتماع",
  "Discard": "تجاهل",
- "Resize": "تغيير الحجم"
+ "Resize": "تغيير الحجم",
+ "Job description": "الوصف الوظيفي",
+ "Paste the text of the job you are interviewing for.": "الصق نص الوظيفة التي تجري المقابلة من أجلها."
 }

@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} 회의가 중단되었습니다: {lines}줄, 메시지 {messages}개.",
  "Continue meeting": "회의 계속하기",
  "Discard": "버리기",
- "Resize": "크기 조절"
+ "Resize": "크기 조절",
+ "Job description": "채용 공고",
+ "Paste the text of the job you are interviewing for.": "면접 보는 직무의 공고 내용을 붙여넣으세요."
 }

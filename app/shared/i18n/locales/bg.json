@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "Среща от {when} беше прекъсната: редове: {lines}, съобщения: {messages}.",
  "Continue meeting": "Продължи срещата",
  "Discard": "Отхвърли",
- "Resize": "Преоразмеряване"
+ "Resize": "Преоразмеряване",
+ "Job description": "Описание на позицията",
+ "Paste the text of the job you are interviewing for.": "Поставете текста на позицията, за която е интервюто."
 }

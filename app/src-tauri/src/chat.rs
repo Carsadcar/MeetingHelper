@@ -202,15 +202,15 @@ fn tail_chars(s: &str, max: usize) -> String {
     }
 }
 
-/// The resume and the notes, each under its own heading (the default prompt calls them "background notes").
+/// The resume, the vacancy and the notes, each under its own heading (the default prompt calls them "background notes").
 pub fn about_user(prompt: &Prompt) -> Vec<String> {
-    [("Background notes about the user: their resume. Use it whenever relevant", &prompt.resume), ("The user's own notes for the answers, follow them", &prompt.notes)]
+    [("Background notes about the user: their resume. Use it whenever relevant", &prompt.resume), ("The job the user is interviewing for. Fit the answers, and any made-up example, to what it asks for", &prompt.vacancy), ("The user's own notes for the answers, follow them", &prompt.notes)]
         .into_iter()
         .filter_map(|(heading, text)| text.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(|t| format!("{heading}:\n{t}")))
         .collect()
 }
 
-/// The active prompt plus the user's resume and notes, the answer layout and length, and the language.
+/// The active prompt plus the user's resume, the vacancy and notes, the answer layout and length, and the language.
 pub fn compose_system_prompt(prompt: &Prompt, answer_length: &str, answer_style: &str, language_instruction: &str) -> String {
     let mut parts = vec![prompt.content.trim().to_string()];
     parts.extend(about_user(prompt));

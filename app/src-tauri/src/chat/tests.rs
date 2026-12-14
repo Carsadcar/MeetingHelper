@@ -648,9 +648,10 @@ fn compose_system_prompt_adds_notes_layout_length_and_language() {
     let mut p = default_prompt();
     p.notes = Some("I am a data engineer at Acme.".into());
     p.resume = Some("Ten years of Rust.".into());
+    p.vacancy = Some("Firmware engineer.".into());
     let out = compose_system_prompt(&p, "short", "points", "Respond in English.");
     assert!(out.starts_with(&default_prompt().content));
-    assert!(out.contains("their resume. Use it whenever relevant:\nTen years of Rust.") && out.contains("I am a data engineer at Acme."));
+    assert!(out.contains("their resume. Use it whenever relevant:\nTen years of Rust.") && out.contains("to what it asks for:\nFirmware engineer.") && out.contains("I am a data engineer at Acme."));
     assert!(out.contains(&SHARED.answer_format));
     assert!(out.contains("Stop after the catch points."));
     assert!(out.ends_with("Respond in English."));

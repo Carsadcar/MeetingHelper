@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} 的会议被中断：{lines} 行，{messages} 条消息。",
  "Continue meeting": "继续会议",
  "Discard": "丢弃",
- "Resize": "调整大小"
+ "Resize": "调整大小",
+ "Job description": "职位描述",
+ "Paste the text of the job you are interviewing for.": "粘贴你正在面试的职位内容。"
 }

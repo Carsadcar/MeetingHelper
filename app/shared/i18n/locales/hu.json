@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "A(z) {when} megbeszélés megszakadt: {lines} sor, {messages} üzenet.",
  "Continue meeting": "Megbeszélés folytatása",
  "Discard": "Elvetés",
- "Resize": "Átméretezés"
+ "Resize": "Átméretezés",
+ "Job description": "Állásleírás",
+ "Paste the text of the job you are interviewing for.": "Illessze be annak az állásnak a szövegét, amelyre interjúzik."
 }

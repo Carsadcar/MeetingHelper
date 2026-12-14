@@ -191,5 +191,7 @@
  "A meeting from {when} was interrupted: {lines} lines, {messages} messages.": "{when} की एक मीटिंग बीच में रुक गई थी: {lines} पंक्तियाँ, {messages} संदेश।",
  "Continue meeting": "मीटिंग जारी रखें",
  "Discard": "हटाएँ",
- "Resize": "आकार बदलें"
+ "Resize": "आकार बदलें",
+ "Job description": "नौकरी का विवरण",
+ "Paste the text of the job you are interviewing for.": "जिस नौकरी के लिए इंटरव्यू है, उसका विवरण चिपकाएँ।"
 }
