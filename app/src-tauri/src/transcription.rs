@@ -44,3 +44,36 @@ pub trait TranscriptionSocket: Send + Sync {
     }
     fn close(&self);
 }
+
+/// The two sides of the captured audio. The number is the side's place in a stereo frame, its index in per-side
+/// arrays and its "channel" in the speech worker's messages.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Side {
+    Mic = 0,
+    System = 1,
+}
+
+impl Side {
+    pub const ALL: [Side; 2] = [Side::Mic, Side::System];
+
+    pub fn from_name(name: &str) -> Option<Side> {
+        Side::ALL.into_iter().find(|s| s.name() == name)
+    }
+
+    /// The name the transcript and the interface know it by.
+    pub fn name(self) -> &'static str {
+        match self {
+            Side::Mic => "you",
+            Side::System => "them",
+        }
+    }
+}
+
+/// One frame of 16-bit stereo PCM, each side at its place.
+pub fn stereo_frame(mic: i16, system: i16) -> [u8; 4] {
+    let mut samples = [0i16; 2];
+    samples[Side::Mic as usize] = mic;
+    samples[Side::System as usize] = system;
+    let ([a, b], [c, d]) = (samples[0].to_le_bytes(), samples[1].to_le_bytes());
+    [a, b, c, d]
+}

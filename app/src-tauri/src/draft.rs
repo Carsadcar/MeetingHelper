@@ -112,7 +112,7 @@ mod tests {
     #[test]
     fn what_was_said_survives_a_crash_and_a_finished_meeting_leaves_nothing() {
         let path = std::env::temp_dir().join(format!("meetingly-draft-{}.jsonl", uuid::Uuid::new_v4().simple()));
-        let said = |text: &str| Segment { text: text.into(), channel: Some("them".into()), ..Default::default() };
+        let said = |text: &str| Segment { text: text.into(), channel: Some(crate::transcription::Side::System.name().into()), ..Default::default() };
         let msg = ChatMessage { id: "1".into(), role: "user".into(), kind: "text".into(), text: "hi".into(), timestamp: 1.0 };
         let draft = Draft::new(path.clone());
         draft.segment(said("before the meeting"));

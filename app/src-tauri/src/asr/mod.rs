@@ -19,6 +19,7 @@ pub mod ffi;
 pub mod history;
 pub mod segmenter;
 
+use crate::transcription::Side;
 use base64::Engine as _;
 use segmenter::{Event, Segmenter};
 use serde_json::{json, Value};
@@ -137,10 +138,11 @@ pub fn worker_main() {
                 FRAME_AUDIO if segmenters.len() == 2 => {
                     let samples: Vec<i16> = frame.1.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
                     let frames = samples.len() / 2;
-                    let left: Vec<i16> = (0..frames).map(|i| samples[2 * i]).collect();
-                    let right: Vec<i16> = (0..frames).map(|i| samples[2 * i + 1]).collect();
-                    segmenters[0].push(&left, &mut events)?;
-                    segmenters[1].push(&right, &mut events)?;
+                    for side in Side::ALL {
+                        let i = side as usize;
+                        let mono: Vec<i16> = (0..frames).map(|f| samples[2 * f + i]).collect();
+                        segmenters[i].push(&mono, &mut events)?;
+                    }
                 }
                 FRAME_QUIET if frame.1.len() == 16 => {
                     for (s, v) in segmenters.iter_mut().zip(frame.1.chunks_exact(8)) {

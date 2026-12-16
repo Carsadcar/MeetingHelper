@@ -306,7 +306,7 @@ impl ChatService {
         if self.deps.settings.auto_answer() == "off" || !self.can_auto_answer() {
             return;
         }
-        if utterance.channel.as_deref() == Some("you") {
+        if utterance.channel.as_deref() == Some(crate::transcription::Side::Mic.name()) {
             return;
         }
         let text = utterance.text.trim().to_string();

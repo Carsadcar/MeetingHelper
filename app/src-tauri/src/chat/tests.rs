@@ -114,7 +114,7 @@ fn setup(mode: &str) -> H {
 
 impl H {
     fn them(&self, text: &str) -> Utterance {
-        let u = Utterance { text: text.into(), speaker: None, channel: Some("them".into()), timestamp: now_ms() };
+        let u = Utterance { text: text.into(), speaker: None, channel: Some(crate::transcription::Side::System.name().into()), timestamp: now_ms() };
         *self.session.last.lock().unwrap() = Some(u.clone());
         u
     }
@@ -563,7 +563,7 @@ async fn a_screen_analysis_is_not_blocked_by_a_check_still_deciding() {
 #[tokio::test]
 async fn never_auto_answers_the_users_own_microphone() {
     let h = setup("always");
-    let u = Utterance { text: "What is Kafka, I would say it is a log".into(), speaker: None, channel: Some("you".into()), timestamp: now_ms() };
+    let u = Utterance { text: "What is Kafka, I would say it is a log".into(), speaker: None, channel: Some(crate::transcription::Side::Mic.name().into()), timestamp: now_ms() };
     h.chat.clone().auto_answer(u).await;
     assert_eq!(h.calls(), 0);
 }

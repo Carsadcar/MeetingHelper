@@ -286,8 +286,7 @@ pub fn start(source: &str, device_id: &str, on_chunk: OnChunk, on_levels: OnLeve
                     };
                     let mut pcm = Vec::with_capacity(CHUNK_FRAMES * 4);
                     for i in 0..CHUNK_FRAMES {
-                        pcm.extend_from_slice(&to16(m[i]).to_le_bytes());
-                        pcm.extend_from_slice(&to16(s[i]).to_le_bytes());
+                        pcm.extend_from_slice(&crate::transcription::stereo_frame(to16(m[i]), to16(s[i])));
                     }
                     on_chunk(pcm);
                 }

@@ -59,8 +59,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         for chunk in speech.chunks(1600) {
             let mut stereo = Vec::with_capacity(chunk.len() * 4);
             for &s in chunk {
-                stereo.extend_from_slice(&0i16.to_le_bytes());
-                stereo.extend_from_slice(&s.to_le_bytes());
+                stereo.extend_from_slice(&crate::transcription::stereo_frame(0, s));
             }
             write_frame(&mut stdin, FRAME_AUDIO, &stereo)?;
         }

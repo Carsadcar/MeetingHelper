@@ -6,7 +6,7 @@ use crate::asr::{refine_payload, write_frame, FRAME_AUDIO, FRAME_QUIET, FRAME_RE
 use crate::asr_model::{AsrModel, RefineOptions};
 use crate::i18n::{t, tv};
 use crate::refine_queue::{FinalText, RefineQueue};
-use crate::transcription::{SocketEvent, SocketSink, TranscriptEvent, TranscriptionSocket};
+use crate::transcription::{Side, SocketEvent, SocketSink, TranscriptEvent, TranscriptionSocket};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -104,7 +104,8 @@ pub struct LocalAsrSocket {
 }
 
 fn channel_name(c: u8) -> String {
-    if c == 0 { "you".into() } else { "them".into() }
+    let side = if c == Side::Mic as u8 { Side::Mic } else { Side::System };
+    side.name().into()
 }
 
 impl LocalAsrSocket {
@@ -145,12 +146,12 @@ impl LocalAsrSocket {
                 }
             }
             "partial" => {
-                let channel = msg["channel"].as_u64().unwrap_or(1) as u8;
+                let channel = msg["channel"].as_u64().unwrap_or(Side::System as u64) as u8;
                 self.live.lock().unwrap().insert(channel, msg["text"].as_str().unwrap_or("").to_string());
                 self.emit_partial(channel);
             }
             "final" => {
-                let channel = msg["channel"].as_u64().unwrap_or(1) as u8;
+                let channel = msg["channel"].as_u64().unwrap_or(Side::System as u64) as u8;
                 self.live.lock().unwrap().remove(&channel);
                 let audio: Option<Vec<i16>> = msg["audio"].as_str().and_then(|b| base64::engine::general_purpose::STANDARD.decode(b).ok()).map(|bytes| bytes.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect());
                 let f = FinalText { channel, text: msg["text"].as_str().unwrap_or("").to_string(), speech_final: msg["speechFinal"] == true };
@@ -331,7 +332,7 @@ impl TranscriptionSocket for Arc<LocalAsrSocket> {
     }
 
     fn busy(&self, side: &str) -> bool {
-        let channel = if side == "you" { 0 } else { 1 };
+        let channel = if side == Side::Mic.name() { Side::Mic } else { Side::System } as u8;
         !self.queue().waiting_text(channel).is_empty() || self.live.lock().unwrap().get(&channel).map_or(false, |t| !t.is_empty())
     }
 

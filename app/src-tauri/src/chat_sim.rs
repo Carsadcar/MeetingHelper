@@ -133,7 +133,7 @@ async fn play(scenario: &Value, base: &str, key: &str, model: &str, gap_ms: u64,
     for line in scenario["lines"].as_array().cloned().unwrap_or_default() {
         let text = line.as_str().unwrap_or("").to_string();
         session.lines.lock().unwrap().push(text.clone());
-        let u = Utterance { text: text.clone(), speaker: None, channel: Some("them".into()), timestamp: now_ms() };
+        let u = Utterance { text: text.clone(), speaker: None, channel: Some(crate::transcription::Side::System.name().into()), timestamp: now_ms() };
         *session.last.lock().unwrap() = Some(u.clone());
         pending.push(tokio::spawn(chat.clone().auto_answer(u)));
         // The pause, plus roughly the time it takes to say the next line.

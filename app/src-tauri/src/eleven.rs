@@ -3,7 +3,7 @@
 // ponytail: words not yet committed are lost on Stop; commit and wait for them if that is noticed.
 
 use crate::i18n::{t, tv};
-use crate::transcription::{SocketEvent, SocketSink, TranscriptEvent, TranscriptionSocket};
+use crate::transcription::{Side, SocketEvent, SocketSink, TranscriptEvent, TranscriptionSocket};
 use base64::Engine as _;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -51,7 +51,7 @@ async fn dial(key: &str, language: &str) -> Result<Socket, String> {
         let (mut ws, _) = tokio_tungstenite::connect_async(request).await.map_err(|e| unreachable(e.to_string()))?;
         loop {
             match ws.next().await {
-                Some(Ok(Message::Text(text))) => return read_message(&text, "you").map(|_| ws).map_err(|f| f.message),
+                Some(Ok(Message::Text(text))) => return read_message(&text, Side::Mic.name()).map(|_| ws).map_err(|f| f.message),
                 Some(Ok(_)) => {}
                 Some(Err(e)) => return Err(unreachable(e.to_string())),
                 None => return Err(unreachable("connection closed".into())),
@@ -70,7 +70,7 @@ pub async fn check(key: &str) -> Result<String, String> {
     let listen = async {
         while let Some(Ok(message)) = ws.next().await {
             if let Message::Text(text) = message {
-                if let Err(f) = read_message(&text, "you") {
+                if let Err(f) = read_message(&text, Side::Mic.name()) {
                     if f.fatal {
                         return Err(f.message);
                     }
@@ -96,7 +96,7 @@ pub async fn check(key: &str) -> Result<String, String> {
 }
 
 #[derive(Default)]
-struct Side {
+struct Connection {
     tx: Option<mpsc::UnboundedSender<Vec<u8>>>,
     buffer: Vec<u8>,
 }
@@ -107,7 +107,7 @@ pub struct ElevenSocket {
     language: String,
     sink: SocketSink,
     /// Microphone ("you"), system audio ("them").
-    sides: Mutex<[Side; 2]>,
+    sides: Mutex<[Connection; 2]>,
     open: Arc<AtomicBool>,
     closed_by_us: Arc<AtomicBool>,
 }
@@ -144,7 +144,8 @@ impl TranscriptionSocket for Arc<ElevenSocket> {
     }
 
     async fn connect(&self) -> Result<(), String> {
-        for (index, channel) in ["you", "them"].into_iter().enumerate() {
+        for side in Side::ALL {
+            let (index, channel) = (side as usize, side.name());
             let (mut write, mut read) = dial(&self.key, &self.language).await?.split();
             let (tx, mut rx) = mpsc::unbounded_channel::<Vec<u8>>();
             self.sides.lock().unwrap()[index].tx = Some(tx);
@@ -171,7 +172,7 @@ impl TranscriptionSocket for Arc<ElevenSocket> {
                     }
                 }
                 // Both sides share the flag: one Close however many sockets end.
-                if me.open.swap(false, Ordering::SeqCst) || (index == 0 && me.closed_by_us.load(Ordering::SeqCst)) {
+                if me.open.swap(false, Ordering::SeqCst) || (side == Side::Mic && me.closed_by_us.load(Ordering::SeqCst)) {
                     (me.sink)(SocketEvent::Close { code: 1000, reason: "ElevenLabs connection closed".into(), by_us: me.closed_by_us.load(Ordering::SeqCst) });
                 }
             });
@@ -187,8 +188,9 @@ impl TranscriptionSocket for Arc<ElevenSocket> {
         }
         let mut sides = self.sides.lock().unwrap();
         for frame in pcm16.chunks_exact(4) {
-            sides[0].buffer.extend_from_slice(&frame[..2]);
-            sides[1].buffer.extend_from_slice(&frame[2..]);
+            for (connection, sample) in sides.iter_mut().zip(frame.chunks_exact(2)) {
+                connection.buffer.extend_from_slice(sample);
+            }
         }
         for side in sides.iter_mut() {
             if side.buffer.len() >= CHUNK_BYTES {
@@ -215,12 +217,12 @@ mod tests {
 
     #[test]
     fn reads_words_and_errors() {
-        let e = read_message(r#"{"message_type":"committed_transcript","text":" Привет "}"#, "them").unwrap().unwrap();
-        assert!(e.is_final && e.text == "Привет" && e.channel.as_deref() == Some("them"));
-        assert!(!read_message(r#"{"message_type":"partial_transcript","text":"При"}"#, "you").unwrap().unwrap().is_final);
-        assert!(read_message(r#"{"message_type":"session_started"}"#, "you").unwrap().is_none());
-        assert!(read_message(r#"{"message_type":"quota_exceeded","error":"no"}"#, "you").unwrap_err().fatal);
-        assert!(!read_message(r#"{"message_type":"transcriber_error","error":"no"}"#, "you").unwrap_err().fatal);
+        let e = read_message(r#"{"message_type":"committed_transcript","text":" Привет "}"#, Side::System.name()).unwrap().unwrap();
+        assert!(e.is_final && e.text == "Привет" && e.channel.as_deref() == Some(Side::System.name()));
+        assert!(!read_message(r#"{"message_type":"partial_transcript","text":"При"}"#, Side::Mic.name()).unwrap().unwrap().is_final);
+        assert!(read_message(r#"{"message_type":"session_started"}"#, Side::Mic.name()).unwrap().is_none());
+        assert!(read_message(r#"{"message_type":"quota_exceeded","error":"no"}"#, Side::Mic.name()).unwrap_err().fatal);
+        assert!(!read_message(r#"{"message_type":"transcriber_error","error":"no"}"#, Side::Mic.name()).unwrap_err().fatal);
     }
 
     /// The Check button against the real service: the key from the environment, then a wrong one.
@@ -256,7 +258,7 @@ mod tests {
         let mut tick = tokio::time::interval(std::time::Duration::from_millis(100));
         for chunk in pcm.chunks(CHUNK_BYTES) {
             tick.tick().await;
-            let stereo: Vec<u8> = chunk.chunks_exact(2).flat_map(|s| [0, 0, s[0], s[1]]).collect();
+            let stereo: Vec<u8> = chunk.chunks_exact(2).flat_map(|s| crate::transcription::stereo_frame(0, i16::from_le_bytes([s[0], s[1]]))).collect();
             socket.send_audio(&stereo, [crate::asr::segmenter::QUIET_RMS; 2]);
         }
         socket.close();
