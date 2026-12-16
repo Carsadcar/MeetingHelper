@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Automatické odpovídání je pozastaveno.",
  "Auto-answer off": "Automatické odpovědi vypnuté",
  "Auto-answer on": "Automatické odpovědi zapnuté",
+ "Auto-scroll": "Automatické posouvání",
  "Automatic": "Automaticky",
  "Cancel": "Zrušit",
  "Cannot reach {host}: {detail}": "Nelze se připojit k {host}: {detail}",

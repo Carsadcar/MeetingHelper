@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Automatsko odgovaranje je pauzirano.",
  "Auto-answer off": "Automatski odgovor isključen",
  "Auto-answer on": "Automatski odgovor uključen",
+ "Auto-scroll": "Automatsko pomicanje",
  "Automatic": "Automatski",
  "Cancel": "Odustani",
  "Cannot reach {host}: {detail}": "Nije moguće pristupiti {host}: {detail}",

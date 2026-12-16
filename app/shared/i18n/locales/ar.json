@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "تم إيقاف الإجابة التلقائية مؤقتًا.",
  "Auto-answer off": "الإجابة التلقائية متوقفة",
  "Auto-answer on": "الإجابة التلقائية مفعّلة",
+ "Auto-scroll": "تمرير تلقائي",
  "Automatic": "تلقائي",
  "Cancel": "إلغاء",
  "Cannot reach {host}: {detail}": "تعذّر الوصول إلى {host}: {detail}",

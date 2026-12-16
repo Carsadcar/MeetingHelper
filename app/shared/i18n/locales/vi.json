@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Tự động trả lời đã tạm dừng.",
  "Auto-answer off": "Tự động trả lời tắt",
  "Auto-answer on": "Tự động trả lời bật",
+ "Auto-scroll": "Tự động cuộn",
  "Automatic": "Tự động",
  "Cancel": "Hủy",
  "Cannot reach {host}: {detail}": "Không thể kết nối đến {host}: {detail}",

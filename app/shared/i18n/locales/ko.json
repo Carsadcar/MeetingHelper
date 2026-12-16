@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "자동 답변이 일시 중지되었습니다.",
  "Auto-answer off": "자동 답변 꺼짐",
  "Auto-answer on": "자동 답변 켜짐",
+ "Auto-scroll": "자동 스크롤",
  "Automatic": "자동",
  "Cancel": "취소",
  "Cannot reach {host}: {detail}": "{host}에 연결할 수 없습니다: {detail}",

@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Автоматичните отговори са поставени на пауза.",
  "Auto-answer off": "Автоматичният отговор е изключен",
  "Auto-answer on": "Автоматичният отговор е включен",
+ "Auto-scroll": "Автоматично превъртане",
  "Automatic": "Автоматично",
  "Cancel": "Отказ",
  "Cannot reach {host}: {detail}": "Няма връзка с {host}: {detail}",

@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Automaattinen vastaaminen on keskeytetty.",
  "Auto-answer off": "Automaattinen vastaus pois",
  "Auto-answer on": "Automaattinen vastaus päällä",
+ "Auto-scroll": "Automaattinen vieritys",
  "Automatic": "Automaattinen",
  "Cancel": "Peruuta",
  "Cannot reach {host}: {detail}": "Yhteyttä kohteeseen {host} ei saada: {detail}",

@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "अपने-आप जवाब देना रुका हुआ है।",
  "Auto-answer off": "ऑटो-जवाब बंद",
  "Auto-answer on": "ऑटो-जवाब चालू",
+ "Auto-scroll": "ऑटो-स्क्रॉल",
  "Automatic": "स्वचालित",
  "Cancel": "रद्द करें",
  "Cannot reach {host}: {detail}": "{host} तक नहीं पहुँच सके: {detail}",

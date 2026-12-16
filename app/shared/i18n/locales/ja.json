@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "自動回答は一時停止中です。",
  "Auto-answer off": "自動回答オフ",
  "Auto-answer on": "自動回答オン",
+ "Auto-scroll": "自動スクロール",
  "Automatic": "自動",
  "Cancel": "キャンセル",
  "Cannot reach {host}: {detail}": "{host} に接続できません: {detail}",

@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Automatisk svar er sat på pause.",
  "Auto-answer off": "Autosvar fra",
  "Auto-answer on": "Autosvar til",
+ "Auto-scroll": "Automatisk rulning",
  "Automatic": "Automatisk",
  "Cancel": "Annuller",
  "Cannot reach {host}: {detail}": "Kan ikke oprette forbindelse til {host}: {detail}",

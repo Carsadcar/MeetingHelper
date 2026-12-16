@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Автоответ приостановлен.",
  "Auto-answer off": "Автоответы выключены",
  "Auto-answer on": "Автоответы включены",
+ "Auto-scroll": "Автопрокрутка",
  "Automatic": "Автоматически",
  "Cancel": "Отмена",
  "Cannot reach {host}: {detail}": "Не удаётся подключиться к {host}: {detail}",

@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Otomatik yanıtlama duraklatıldı.",
  "Auto-answer off": "Otomatik yanıt kapalı",
  "Auto-answer on": "Otomatik yanıt açık",
+ "Auto-scroll": "Otomatik kaydırma",
  "Automatic": "Otomatik",
  "Cancel": "İptal",
  "Cannot reach {host}: {detail}": "{host} adresine ulaşılamıyor: {detail}",

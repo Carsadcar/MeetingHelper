@@ -340,6 +340,7 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
   const [stream, setStream] = useState<ChatChunk | null>(null)
   const [busy, setBusy] = useState(false)
   const [input, setInput] = useState("")
+  const [autoScroll, setAutoScroll] = useState(() => localStorage.getItem("chat.autoScroll") !== "off")
   const [heard, setHeard] = useState<string | null>(null)
   const set = useShots()
   const shots = set.count
@@ -367,8 +368,8 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
     if (s.status === "idle") setHeard(null)
   })
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
-  }, [history.length, stream?.text.length])
+    if (autoScroll) listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
+  }, [history.length, stream?.text.length, autoScroll])
 
   // With screenshots in the set, sending takes them along with whatever is typed.
   const send = (text: string) => {
@@ -407,6 +408,18 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
         )}
         {busy && !stream && <p className="animate-pulse px-1 text-[11px] text-white/45">{t("Thinking…")}</p>}
       </div>
+
+      <label className="flex cursor-pointer select-none items-center gap-1.5 self-start px-2.5 pb-1 text-[11px] text-white/45 hover:text-white/70">
+        <input
+          type="checkbox"
+          checked={autoScroll}
+          onChange={(e) => {
+            setAutoScroll(e.target.checked)
+            localStorage.setItem("chat.autoScroll", e.target.checked ? "on" : "off")
+          }}
+        />
+        {t("Auto-scroll")}
+      </label>
 
       {listening && heard && (
         <div className="flex items-center gap-1.5 border-t border-white/10 px-2 py-1">

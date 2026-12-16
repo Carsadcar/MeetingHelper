@@ -25,6 +25,7 @@
  "Auto-answer is paused.": "Automatische Antworten sind pausiert.",
  "Auto-answer off": "Automatische Antworten aus",
  "Auto-answer on": "Automatische Antworten ein",
+ "Auto-scroll": "Automatisch scrollen",
  "Automatic": "Automatisch",
  "Cancel": "Abbrechen",
  "Cannot reach {host}: {detail}": "{host} ist nicht erreichbar: {detail}",
