@@ -280,6 +280,7 @@
       "moveDown": "CommandOrControl+Down"
     },
     "ownKey": null,
+    "secondPass": true,
     "useElevenLabs": false,
     "elevenKey": ""
   },

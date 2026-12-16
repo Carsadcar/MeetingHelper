@@ -16,6 +16,9 @@ use std::sync::OnceLock;
 /// (measured per 100 ms of audio: about 65 ms at 0, 28 ms at 3, 25 ms at 6). 6 = near-offline accuracy at live latency.
 const ATT_CONTEXT_RIGHT: i32 = 6;
 
+/// The meeting language "auto": the library takes no hint (NULL; it refuses the word itself) and detects the language.
+pub const AUTO: &str = "auto";
+
 /// Tags some model families leave in their text (<en-US>, <|zh|>, <|NEUTRAL|>…), and doubled spaces.
 pub fn clean_text(text: &str) -> String {
     static TAGS: OnceLock<Regex> = OnceLock::new();
@@ -129,7 +132,7 @@ impl Engine for Stream {
         unsafe {
             let mut rp: RunParams = std::mem::zeroed();
             (lib.run_params_init)(&mut rp);
-            rp.language = self.shared.language.as_ptr();
+            rp.language = if self.shared.language.as_bytes() == AUTO.as_bytes() { std::ptr::null() } else { self.shared.language.as_ptr() };
             let mut sp: StreamParams = std::mem::zeroed();
             (lib.stream_params_init)(&mut sp);
             sp.family = &*self.shared.ext as *const ParakeetStreamExt as *mut c_void;
@@ -154,11 +157,11 @@ impl OfflineModel {
     }
 
     pub fn run(&mut self, pcm: &[f32], language: &str) -> Result<String, String> {
-        let language = CString::new(language).map_err(|e| e.to_string())?;
+        let hint = CString::new(language).map_err(|e| e.to_string())?;
         unsafe {
             let mut rp: RunParams = std::mem::zeroed();
             (self.lib.run_params_init)(&mut rp);
-            rp.language = language.as_ptr();
+            rp.language = if language == AUTO { std::ptr::null() } else { hint.as_ptr() };
             rp.timestamps = 0; // none: only the text is used
             self.lib.check((self.lib.run)(self.session, pcm.as_ptr(), pcm.len() as i32, &mut rp), "transcribing the utterance again")?;
             Ok(clean_text(&ffi::text_of((self.lib.full_text)(self.session), 0)))

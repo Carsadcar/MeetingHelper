@@ -133,6 +133,9 @@ pub struct Llm {
     http: reqwest::Client,
 }
 
+/// The answer language "auto".
+const AUTO_LANGUAGE: &str = "Respond in the same language as the question you are answering, whatever language these instructions and the background notes are in. When the request itself is from the app (a quick action, a screenshot), use the language the conversation has been in.";
+
 const RESUME_PROMPT: &str = "Turn this resume into clean plain text. Keep every fact: roles, companies, dates, projects, technologies, education. Keep its language. Section headings on their own lines, '- ' for bullets. Do not summarise and do not add anything. Output only the text.";
 
 /// A screenshot as Anthropic's API (and Claude Code) takes it.
@@ -247,6 +250,9 @@ impl Llm {
 impl Chat for Llm {
     fn language_instruction(&self, code: Option<&str>) -> String {
         let code = code.map(String::from).unwrap_or_else(|| self.settings.get().output_language);
+        if code == crate::asr::engine::AUTO {
+            return AUTO_LANGUAGE.into();
+        }
         crate::shared::language(&code).instruction.clone()
     }
 

@@ -865,12 +865,14 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
       <div className="scroll min-h-0 flex-1 divide-y divide-white/[0.06] px-2.5">
         <AboutMe settings={settings} update={update} />
         <SettingRow label={t("Meeting language")} hint={t("The language spoken in the meeting.")}>
-          <Select value={settings.audioLanguage} onChange={(e) => void update({ audioLanguage: e.target.value as LanguageCode })} className={PICK} aria-label={t("Meeting language")}>
+          <Select value={settings.audioLanguage} onChange={(e) => void update({ audioLanguage: e.target.value as LanguageCode | "auto" })} className={PICK} aria-label={t("Meeting language")}>
+            <option value="auto">{t("Auto")}</option>
             {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
           </Select>
         </SettingRow>
         <SettingRow label={t("Answer language")} hint={t("For answers and the meeting report.")}>
-          <Select value={settings.outputLanguage} onChange={(e) => void update({ outputLanguage: e.target.value as LanguageCode })} className={PICK} aria-label={t("Answer language")}>
+          <Select value={settings.outputLanguage} onChange={(e) => void update({ outputLanguage: e.target.value as LanguageCode | "auto" })} className={PICK} aria-label={t("Answer language")}>
+            <option value="auto">{t("Auto")}</option>
             {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
           </Select>
         </SettingRow>
@@ -955,6 +957,9 @@ function ElevenLabs({ settings, update }: { settings: SettingsView; update: (pat
     <div className="space-y-1 py-1.5">
       <SettingRow label={t("ElevenLabs speech recognition")} hint={t("Faster. The meeting audio goes to ElevenLabs, billed to your key.")}>
         <Toggle checked={settings.useElevenLabs && settings.hasElevenKey} onChange={(on) => void (settings.hasElevenKey ? update({ useElevenLabs: on }) : setStatus({ ok: false, text: t("Save an ElevenLabs key first.") }))} label={t("ElevenLabs speech recognition")} />
+      </SettingRow>
+      <SettingRow label={t("Second model")} hint={t("Rewrites each finished phrase more accurately, on this computer.")}>
+        <Toggle checked={settings.secondPass} onChange={(on) => void update({ secondPass: on })} label={t("Second model")} />
       </SettingRow>
       <form
         className="flex items-center gap-1"

@@ -103,7 +103,7 @@ struct Side {
 
 pub struct ElevenSocket {
     key: String,
-    /// The meeting language as the service wants it ("uk", "ru", ...).
+    /// The meeting language as the service wants it ("uk", "ru", ...); empty for "auto", and the service detects it.
     language: String,
     sink: SocketSink,
     /// Microphone ("you"), system audio ("them").

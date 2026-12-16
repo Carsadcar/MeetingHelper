@@ -61,6 +61,8 @@ pub struct Settings {
     pub active_prompt_id: Option<String>,
     pub shortcuts: std::collections::BTreeMap<String, String>,
     pub own_key: Option<OwnKey>,
+    /// On this computer, a second model writes each finished phrase again, more accurately.
+    pub second_pass: bool,
     /// Speech recognition by ElevenLabs on the user's key instead of on this computer.
     pub use_eleven_labs: bool,
     /// Sealed like the AI key; empty when none.
@@ -145,7 +147,7 @@ pub fn normalize(s: &Value) -> Settings {
     });
     let lang = |key: &str| {
         let v = string_or(s, key, "en");
-        if shared::is_language(&v) {
+        if shared::is_language(&v) || v == crate::asr::engine::AUTO {
             v
         } else {
             "en".into()
@@ -154,7 +156,7 @@ pub fn normalize(s: &Value) -> Settings {
 
     let known = [
         "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "answerStyle",
-        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "useElevenLabs", "elevenKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
+        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "secondPass", "useElevenLabs", "elevenKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
     ];
     // "cloud" (the old account and its token), "transcriptionEngine" and "keepMeetingsLocal" are dropped from old files.
     let extra = s.as_object().map(|o| o.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
@@ -176,6 +178,7 @@ pub fn normalize(s: &Value) -> Settings {
         active_prompt_id: Some(active_prompt_id),
         shortcuts,
         own_key,
+        second_pass: !matches!(s.get("secondPass"), Some(Value::Bool(false))),
         use_eleven_labs: matches!(s.get("useElevenLabs"), Some(Value::Bool(true))),
         eleven_key: string_or(s, "elevenKey", ""),
         extra,
@@ -450,5 +453,6 @@ mod tests {
     fn booleans_follow_the_typescript_rules() {
         let s = normalize(&json!({ "suggestions": "yes", "stealth": 0, "autoLaunch": 1 }));
         assert!(s.suggestions && s.stealth && !s.auto_launch);
+        assert!(s.second_pass && !normalize(&json!({ "secondPass": false })).second_pass);
     }
 }

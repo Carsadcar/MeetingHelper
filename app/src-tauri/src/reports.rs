@@ -112,8 +112,9 @@ impl ReportGenerator {
             m.summary = None;
         });
         let language = self.settings.get().output_language;
+        let instruction = if language == crate::asr::engine::AUTO { "Respond in the language the meeting was mostly held in." } else { crate::shared::language(&language).instruction.as_str() };
         let messages = vec![
-            Message::new("system", format!("You are an expert meeting analyst. {}", crate::shared::language(&language).instruction)),
+            Message::new("system", format!("You are an expert meeting analyst. {instruction}")),
             Message::new("user", build_report_prompt(&meeting)),
         ];
         match self.llm.chat(messages, None, Task::Report, None).await {

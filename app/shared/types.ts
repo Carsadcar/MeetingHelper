@@ -198,8 +198,8 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
 export interface Settings {
   /** Random id created on first run; identifies this install. */
   deviceId: string
-  outputLanguage: LanguageCode
-  audioLanguage: LanguageCode
+  outputLanguage: LanguageCode | "auto"
+  audioLanguage: LanguageCode | "auto"
   audioSource: AudioSource
   /** Input device id for "microphone"; empty = system default. */
   audioDeviceId: string
@@ -218,6 +218,8 @@ export interface Settings {
   /** The user's own OpenAI-compatible endpoint; AI answers need it. */
   ownKey: OwnKey | null
   /** Speech recognition by ElevenLabs on the user's key instead of on this computer. */
+  /** On this computer, a second model writes each finished phrase again, more accurately. */
+  secondPass: boolean
   useElevenLabs: boolean
   /** The ElevenLabs key, encrypted like the AI key; empty when none. */
   elevenKey: string
@@ -418,6 +420,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activePromptId: DEFAULT_PROMPT.id,
   shortcuts: DEFAULT_SHORTCUTS,
   ownKey: null,
+  secondPass: true,
   useElevenLabs: false,
   elevenKey: ""
 }
@@ -547,7 +550,7 @@ export interface MeetingSummary {
   followUpQuestions: string[]
   topics: string[]
   generatedAt: number
-  language: LanguageCode
+  language: LanguageCode | "auto"
 }
 
 export type MeetingStatus = "processing" | "completed" | "failed"

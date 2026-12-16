@@ -47,7 +47,7 @@ pub const QWEN: ModelSpec = ModelSpec {
 /// Which model writes each finished utterance again, per meeting language; the others keep the live text.
 pub fn refine_model_for(language: &str) -> Option<&'static ModelSpec> {
     match language {
-        "en" | "bg" | "hr" | "cs" | "da" | "nl" | "et" | "fi" | "fr" | "de" | "hu" | "it" | "pl" | "pt" | "ro" | "ru" | "sk" | "es" | "sv" | "uk" => Some(&PARAKEET),
+        "auto" | "en" | "bg" | "hr" | "cs" | "da" | "nl" | "et" | "fi" | "fr" | "de" | "hu" | "it" | "pl" | "pt" | "ro" | "ru" | "sk" | "es" | "sv" | "uk" => Some(&PARAKEET),
         "zh" | "ja" | "ko" | "vi" => Some(&QWEN),
         _ => None,
     }
@@ -267,6 +267,7 @@ mod tests {
     #[test]
     fn second_pass_models_per_language() {
         assert_eq!(refine_model_for("ru").unwrap().file, PARAKEET.file);
+        assert_eq!(refine_model_for("auto").unwrap().file, PARAKEET.file);
         assert_eq!(refine_model_for("ja").unwrap().file, QWEN.file);
         assert!(refine_model_for("ar").is_none() && refine_model_for("no").is_none());
     }

@@ -387,18 +387,31 @@ impl RecordingSession {
 
     /// The speech model's locale for the meeting language set now, and that language's code.
     fn engine_choice(&self) -> (String, String) {
-        let language = crate::shared::language(&self.deps.settings.get().audio_language);
+        let set = self.deps.settings.get().audio_language;
+        if set == crate::asr::engine::AUTO {
+            return (set.clone(), set);
+        }
+        let language = crate::shared::language(&set);
         (language.asr.clone(), language.code.clone())
+    }
+
+    /// The key of the on-device engine as set now: the language, and whether the second pass is off.
+    fn local_key(&self) -> String {
+        let code = self.engine_choice().1;
+        if self.deps.settings.get().second_pass {
+            code
+        } else {
+            format!("{code} live-only")
+        }
     }
 
     /// What the running engine was opened with: the language, and which engine with which key.
     fn engine_key(&self) -> String {
         let settings = self.deps.settings.get();
-        let code = self.engine_choice().1;
         if settings.use_eleven_labs && !settings.eleven_key.is_empty() && self.state.lock().unwrap().eleven_down.is_none() {
-            format!("{code} elevenlabs {}", settings.eleven_key)
+            format!("{} elevenlabs {}", self.engine_choice().1, settings.eleven_key)
         } else {
-            code
+            self.local_key()
         }
     }
 
@@ -416,7 +429,7 @@ impl RecordingSession {
     /// Opens the chosen engine; when that is ElevenLabs and it does not come up, the on-device one, so listening goes on.
     async fn open_socket(&self) -> Result<(), String> {
         let Err(reason) = self.open_engine().await else { return Ok(()) };
-        if self.engine_key() == self.engine_choice().1 || self.status() == "idle" {
+        if self.engine_key() == self.local_key() || self.status() == "idle" {
             return Err(reason);
         }
         self.give_up_eleven(&reason);
@@ -444,8 +457,8 @@ impl RecordingSession {
         });
         let socket: Arc<dyn TranscriptionSocket> = match &self.deps.create_socket {
             Some(create) => create(language, sink),
-            None if key != code => Arc::new(crate::eleven::ElevenSocket::new(crate::secret_box::open(&settings.eleven_key)?, code, sink)),
-            None => Arc::new(LocalAsrSocket::new(language, self.deps.asr_model.clone().ok_or("no speech model")?, self.deps.refine.as_ref().and_then(|r| r.for_language(&code)), sink)),
+            None if key != self.local_key() => Arc::new(crate::eleven::ElevenSocket::new(crate::secret_box::open(&settings.eleven_key)?, if code == crate::asr::engine::AUTO { String::new() } else { code }, sink)),
+            None => Arc::new(LocalAsrSocket::new(language, self.deps.asr_model.clone().ok_or("no speech model")?, self.deps.refine.as_ref().filter(|_| settings.second_pass).and_then(|r| r.for_language(&code)), sink)),
         };
         {
             let mut st = self.state.lock().unwrap();
