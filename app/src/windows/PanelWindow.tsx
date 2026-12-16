@@ -46,13 +46,19 @@ export function PanelWindow() {
   const session = useSessionState()
   const [settings, update] = useSettings()
   const [tab, setTab] = useState<PanelTab>("answers")
-  const capture = useAudioCapture(session)
+  const [visible, setVisible] = useState(false)
+  // The microphone is open outside a meeting only while the level meters in Settings are on screen.
+  const capture = useAudioCapture(session, visible && tab === "settings" && session.status === "idle")
   const transcript = useLiveTranscript(session)
   const suggestions = useSuggestions()
 
   useEffect(() => {
-    void api.invoke("windows:state").then((s) => setTab(s.panelTab))
+    void api.invoke("windows:state").then((s) => {
+      setTab(s.panelTab)
+      setVisible(s.chat)
+    })
   }, [])
+  useEvent("windows:state", (s) => setVisible(s.chat))
   useEvent("panel:tab", setTab)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -145,7 +151,7 @@ export function PanelWindow() {
                 onSuggestions={(on) => void update({ suggestions: on })}
               />
             </div>
-            {tab === "settings" && settings && <SettingsTab settings={settings} update={update} />}
+            {tab === "settings" && settings && <SettingsTab settings={settings} update={update} levels={capture.levels} />}
           </div>
         </div>
       </div>
@@ -872,7 +878,7 @@ function Transcript(props: {
 const PICK = "h-7 w-[190px] shrink-0 bg-black/30 px-2 py-0 text-[11.5px]"
 
 /** What changes from one meeting to the next. */
-function SettingsTab({ settings, update }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void> }) {
+function SettingsTab({ settings, update, levels }: { settings: SettingsView; update: (patch: Partial<SettingsView>) => Promise<void>; levels: AudioLevels }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="scroll min-h-0 flex-1 divide-y divide-white/[0.06] px-2.5">
@@ -899,6 +905,14 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
             <MicPicker value={settings.audioDeviceId} onChange={(id) => void update({ audioDeviceId: id })} className={PICK} />
           </SettingRow>
         )}
+        <div className="space-y-2 py-2">
+          <div>
+            <div className="text-[12px] font-medium text-white/90">{t("Noise suppression")}</div>
+            <p className="text-[10.5px] leading-snug text-white/40">{t("Sound quieter than the mark counts as silence.")}</p>
+          </div>
+          <Gate icon={<Volume2 className="h-3 w-3" />} label={t("Incoming sound")} level={levels.system} value={settings.systemGateDb} onChange={(db) => update({ systemGateDb: db })} />
+          <Gate icon={<Mic className="h-3 w-3" />} label={t("Outgoing sound")} level={levels.microphone} value={settings.micGateDb} onChange={(db) => update({ micGateDb: db })} />
+        </div>
         <ElevenLabs settings={settings} update={update} />
         <SettingRow label={t("Auto-answer")} hint={t("Answers questions heard in the meeting by itself.")}>
             <Select value={settings.autoAnswer} onChange={(e) => void update({ autoAnswer: e.target.value as AutoAnswerMode })} className={PICK} aria-label={t("Auto-answer")}>
@@ -930,6 +944,49 @@ function SettingsTab({ settings, update }: { settings: SettingsView; update: (pa
           <FolderOpen className="h-3 w-3" /> {t("Saved transcripts")}
         </Button>
         <span className="min-w-0 flex-1 truncate text-center text-[10.5px] text-white/30" title={`Meetingly ${settings.version}`}>v{settings.version}</span>
+      </div>
+    </div>
+  )
+}
+
+const GATE_MIN_DB = -60
+const GATE_MAX_DB = -12
+
+/** A threshold slider drawn over the live level of its side: the bar turns green when the sound is let through. */
+function Gate({ icon, label, level, value, onChange }: { icon: React.ReactNode; label: string; level: number | null; value: number; onChange: (db: number) => Promise<void> }) {
+  const [drag, setDrag] = useState<number | null>(null)
+  const db = drag ?? value
+  // audio:levels carries RMS × 4, capped at 1 (-12 dBFS).
+  const now = level === null ? null : 20 * Math.log10(Math.max(level / 4, 1e-6))
+  const pct = now === null ? 0 : Math.min(100, Math.max(0, ((now - GATE_MIN_DB) / (GATE_MAX_DB - GATE_MIN_DB)) * 100))
+  // Saved when the thumb is let go, not on every step of the drag.
+  const commit = () => {
+    if (drag !== null) void onChange(drag).finally(() => setDrag(null))
+  }
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 text-[11px] text-white/60">
+        {icon}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="tabular-nums text-white/40">{Math.round(db)} dB</span>
+      </div>
+      <div className="relative h-5">
+        <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-white/10">
+          <div className={cn("h-full rounded-full transition-[width,background-color] duration-150 ease-linear", now !== null && now >= db ? "bg-emerald-400" : "bg-white/30")} style={{ width: `${pct}%` }} />
+        </div>
+        <input
+          type="range"
+          min={GATE_MIN_DB}
+          max={GATE_MAX_DB}
+          step={0.5}
+          value={db}
+          onChange={(e) => setDrag(Number(e.target.value))}
+          onPointerUp={commit}
+          onKeyUp={commit}
+          onBlur={commit}
+          aria-label={label}
+          className="absolute inset-0 m-0 w-full cursor-ew-resize appearance-none bg-transparent [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-1.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-sky-300 [&::-webkit-slider-thumb]:shadow"
+        />
       </div>
     </div>
   )

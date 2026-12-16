@@ -72,9 +72,10 @@ pub fn user_data_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("Meetingly")
 }
 
-const EDITABLE: [&str; 16] = [
+const EDITABLE: [&str; 18] = [
     "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "answerStyle", "suggestions",
     "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "secondPass", "useElevenLabs",
+    "micGateDb", "systemGateDb",
 ];
 
 /// Account identity and credentials only change through their own flows (port of ipc/guard.ts).

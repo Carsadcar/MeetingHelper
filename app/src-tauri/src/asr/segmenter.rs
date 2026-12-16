@@ -17,7 +17,7 @@ const END_QUIET_MS: f64 = 1000.0;
 /// The blocks before the first loud one that the model hears when a phrase opens (300 ms): the weak start of a word
 /// ("m", "v", "r") is quieter than QUIET_RMS.
 const PRE_ROLL_BLOCKS: usize = 3;
-/// The one loudness limit for "is anyone speaking" (RMS of a 100 ms block, 0 to 1, about -42.5 dBFS): a block quieter
+/// The default of the one loudness limit (each side has its own slider in Settings) for "is anyone speaking" (RMS of a 100 ms block, 0 to 1, about -42.5 dBFS): a block quieter
 /// than this is quiet, a louder one is sound. It decides when a phrase ends (END_QUIET_MS of quiet), when the session
 /// sends to the AI, and where a long phrase may be cut (SOFT_CUT_BLOCKS quiet blocks in a row). Measured on a reading with
 /// word timings (the headset mutes the noise itself, so outside speech the level is exactly 0): at 0.005 only 43% of the
@@ -48,7 +48,9 @@ pub struct Stats {
 }
 
 pub struct Segmenter<E: Engine> {
-    /// When the last block louder than QUIET_RMS ended.
+    /// The loudness limit in use for this side.
+    pub quiet: f64,
+    /// When the last block louder than the limit ended.
     last_loud_ms: f64,
     asr: E,
     channel: u8,
@@ -76,6 +78,7 @@ impl<E: Engine> Segmenter<E> {
 
     pub fn with_audio(asr: E, channel: u8, keep_audio: bool) -> Self {
         Segmenter {
+            quiet: QUIET_RMS,
             last_loud_ms: f64::NEG_INFINITY,
             asr,
             channel,
@@ -110,11 +113,11 @@ impl<E: Engine> Segmenter<E> {
             h.push(&joined);
         }
         let rms = (joined.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>() / joined.len() as f64).sqrt();
-        if rms >= QUIET_RMS {
+        if rms >= self.quiet {
             self.last_loud_ms = self.audio_ms;
         }
         if !self.open {
-            if rms < QUIET_RMS {
+            if rms < self.quiet {
                 // Nobody is speaking: the model hears nothing, only the last few blocks are kept as a run-up.
                 self.stats.skipped += 1;
                 self.recent.push_back(joined);
@@ -142,7 +145,7 @@ impl<E: Engine> Segmenter<E> {
                 out.push(Event::Partial { channel: self.channel, text: self.text.clone() });
             }
         }
-        self.quiet_run = if rms < QUIET_RMS { self.quiet_run + 1 } else { 0 };
+        self.quiet_run = if rms < self.quiet { self.quiet_run + 1 } else { 0 };
         let len = self.audio_ms - self.utterance_start_ms;
         if self.audio_ms - self.last_loud_ms >= END_QUIET_MS {
             self.end_utterance(true, out)?;

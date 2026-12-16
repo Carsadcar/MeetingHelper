@@ -67,6 +67,9 @@ pub struct Settings {
     pub use_eleven_labs: bool,
     /// Sealed like the AI key; empty when none.
     pub eleven_key: String,
+    /// Sound quieter than this (dBFS) counts as silence: the microphone, and system audio.
+    pub mic_gate_db: f64,
+    pub system_gate_db: f64,
     /// Anything else in the file is kept as it was.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -154,9 +157,12 @@ pub fn normalize(s: &Value) -> Settings {
         }
     };
 
+    // -42.5 dBFS is segmenter::QUIET_RMS.
+    let gate = |key: &str| s.get(key).and_then(Value::as_f64).unwrap_or(-42.5).clamp(-60.0, -12.0);
+
     let known = [
         "deviceId", "outputLanguage", "audioLanguage", "audioSource", "audioDeviceId", "autoAnswer", "answerLength", "answerStyle",
-        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "secondPass", "useElevenLabs", "elevenKey", "__v", "transcriptionEngine", "keepMeetingsLocal",
+        "suggestions", "stealth", "autoLaunch", "arrowCursor", "prompts", "activePromptId", "shortcuts", "cloud", "ownKey", "secondPass", "useElevenLabs", "elevenKey", "micGateDb", "systemGateDb", "__v", "transcriptionEngine", "keepMeetingsLocal",
     ];
     // "cloud" (the old account and its token), "transcriptionEngine" and "keepMeetingsLocal" are dropped from old files.
     let extra = s.as_object().map(|o| o.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
@@ -181,6 +187,8 @@ pub fn normalize(s: &Value) -> Settings {
         second_pass: !matches!(s.get("secondPass"), Some(Value::Bool(false))),
         use_eleven_labs: matches!(s.get("useElevenLabs"), Some(Value::Bool(true))),
         eleven_key: string_or(s, "elevenKey", ""),
+        mic_gate_db: gate("micGateDb"),
+        system_gate_db: gate("systemGateDb"),
         extra,
     }
 }
@@ -454,5 +462,7 @@ mod tests {
         let s = normalize(&json!({ "suggestions": "yes", "stealth": 0, "autoLaunch": 1 }));
         assert!(s.suggestions && s.stealth && !s.auto_launch);
         assert!(s.second_pass && !normalize(&json!({ "secondPass": false })).second_pass);
+        let g = normalize(&json!({ "micGateDb": -30, "systemGateDb": -999 }));
+        assert_eq!((s.mic_gate_db, g.mic_gate_db, g.system_gate_db), (-42.5, -30.0, -60.0));
     }
 }

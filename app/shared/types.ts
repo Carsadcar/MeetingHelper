@@ -223,6 +223,9 @@ export interface Settings {
   useElevenLabs: boolean
   /** The ElevenLabs key, encrypted like the AI key; empty when none. */
   elevenKey: string
+  /** Sound quieter than this (dBFS) counts as silence: the microphone, and system audio. */
+  micGateDb: number
+  systemGateDb: number
 }
 
 export interface OwnKey {
@@ -422,7 +425,9 @@ export const DEFAULT_SETTINGS: Settings = {
   ownKey: null,
   secondPass: true,
   useElevenLabs: false,
-  elevenKey: ""
+  elevenKey: "",
+  micGateDb: -42.5,
+  systemGateDb: -42.5
 }
 
 /** Settings as seen by the renderer, plus resolved facts about the environment. */

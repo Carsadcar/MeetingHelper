@@ -2,7 +2,6 @@
 //! reconnection and utterance detection. Events: "state", "transcript" (TranscriptEvent), "utterance" (Utterance).
 
 use crate::asr_model::{AsrModel, RefineModels};
-use crate::asr::segmenter::QUIET_RMS;
 use crate::chat::{SessionView, Utterance};
 use crate::events::Events;
 use crate::i18n::{t, tv};
@@ -242,6 +241,8 @@ impl RecordingSession {
     /// Capture delivers 16 kHz stereo PCM16: left = microphone (you), right = system audio (them).
     pub fn send_audio(&self, pcm16: &[u8]) {
         let levels = stereo_levels(pcm16);
+        let settings = self.deps.settings.get();
+        let quiet = [settings.mic_gate_db, settings.system_gate_db].map(|db| 10f64.powf(db / 20.0));
         let socket = {
             let mut st = self.state.lock().unwrap();
             if st.status != "recording" {
@@ -249,7 +250,7 @@ impl RecordingSession {
             }
             let now = now_ms();
             for side in 0..2 {
-                if levels[side] >= QUIET_RMS {
+                if levels[side] >= quiet[side] {
                     st.sound[side] = now;
                     let key = if side == 0 { "you" } else { "them" };
                     if st.sent_at.contains_key(key) {
@@ -260,7 +261,7 @@ impl RecordingSession {
             st.socket.clone()
         };
         if let Some(s) = socket {
-            s.send_audio(pcm16);
+            s.send_audio(pcm16, quiet);
         }
     }
 
@@ -733,7 +734,7 @@ mod tests {
             self.open.store(true, Ordering::SeqCst);
             Ok(())
         }
-        fn send_audio(&self, pcm16: &[u8]) {
+        fn send_audio(&self, pcm16: &[u8], _quiet: [f64; 2]) {
             *self.audio.lock().unwrap() += pcm16.len();
         }
         fn close(&self) {
@@ -795,6 +796,23 @@ mod tests {
         assert_eq!(meetings.list().len(), 1);
         assert_eq!(session.status(), "idle");
         assert!(!s.is_open());
+    }
+
+    #[tokio::test]
+    async fn each_side_is_compared_with_its_own_loudness_limit() {
+        let (session, _socket, _m) = setup();
+        session.start().await.unwrap();
+        // The same sound on both sides, about -21 dB.
+        let both: Vec<u8> = (0..1600).flat_map(|_| [0xB8, 0x0B, 0xB8, 0x0B]).collect();
+        session.deps.settings.update(&json!({ "micGateDb": -12, "systemGateDb": -42.5 }));
+        session.send_audio(&both);
+        let sound = session.state.lock().unwrap().sound;
+        assert!(sound[0] == 0.0 && sound[1] > 0.0, "incoming only: {sound:?}");
+        session.state.lock().unwrap().sound = [0.0; 2];
+        session.deps.settings.update(&json!({ "micGateDb": -42.5, "systemGateDb": -12 }));
+        session.send_audio(&both);
+        let sound = session.state.lock().unwrap().sound;
+        assert!(sound[0] > 0.0 && sound[1] == 0.0, "outgoing only: {sound:?}");
     }
 
     #[tokio::test]

@@ -33,7 +33,8 @@ pub trait TranscriptionSocket: Send + Sync {
     fn is_open(&self) -> bool;
     async fn connect(&self) -> Result<(), String>;
     /// Takes the capture's stereo stream (left = microphone, right = system audio) and transcribes each side.
-    fn send_audio(&self, pcm16: &[u8]);
+    /// `quiet`: the loudness limit (RMS) of the microphone and of system audio; anything quieter is silence.
+    fn send_audio(&self, pcm16: &[u8], quiet: [f64; 2]);
     /// Hands on at once anything finished but still being worked on (on-device: utterances in their second pass).
     fn flush(&self) {}
     /// Whether a side ("you" / "them") still has words in the works that will arrive as a final text later

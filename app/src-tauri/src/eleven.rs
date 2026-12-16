@@ -181,7 +181,7 @@ impl TranscriptionSocket for Arc<ElevenSocket> {
         Ok(())
     }
 
-    fn send_audio(&self, pcm16: &[u8]) {
+    fn send_audio(&self, pcm16: &[u8], _quiet: [f64; 2]) {
         if !self.is_open() {
             return;
         }
@@ -257,7 +257,7 @@ mod tests {
         for chunk in pcm.chunks(CHUNK_BYTES) {
             tick.tick().await;
             let stereo: Vec<u8> = chunk.chunks_exact(2).flat_map(|s| [0, 0, s[0], s[1]]).collect();
-            socket.send_audio(&stereo);
+            socket.send_audio(&stereo, [crate::asr::segmenter::QUIET_RMS; 2]);
         }
         socket.close();
     }

@@ -2,7 +2,7 @@
 //! live model, and with a second-pass model another worker that writes each finished utterance again before it goes
 //! out as final (the live words stay the streaming model's). If that is slow or fails, the live text goes out.
 
-use crate::asr::{refine_payload, write_frame, FRAME_AUDIO, FRAME_REFINE, FRAME_START, FRAME_START_REFINE, FRAME_STOP};
+use crate::asr::{refine_payload, write_frame, FRAME_AUDIO, FRAME_QUIET, FRAME_REFINE, FRAME_START, FRAME_START_REFINE, FRAME_STOP};
 use crate::asr_model::{AsrModel, RefineOptions};
 use crate::i18n::{t, tv};
 use crate::refine_queue::{FinalText, RefineQueue};
@@ -314,13 +314,14 @@ impl TranscriptionSocket for Arc<LocalAsrSocket> {
         Ok(())
     }
 
-    fn send_audio(&self, pcm16: &[u8]) {
+    fn send_audio(&self, pcm16: &[u8], quiet: [f64; 2]) {
         if !self.ready.load(Ordering::SeqCst) {
             return;
         }
         if let Some(w) = self.child.lock().unwrap().as_ref() {
             // Whole stereo frames only (16-bit L/R pairs).
             let even = pcm16.len() - pcm16.len() % 4;
+            w.send(FRAME_QUIET, quiet.iter().flat_map(|q| q.to_le_bytes()).collect());
             w.send(FRAME_AUDIO, pcm16[..even].to_vec());
         }
     }

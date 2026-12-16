@@ -8,6 +8,7 @@
 //!   3 stop
 //!   4 start-refine  JSON { libDir, modelPath, threads }      (the second pass, in a worker of its own)
 //!   5 refine        u32 id, u8 language length, language, then 16 kHz mono 16-bit PCM
+//!   6 quiet         two little-endian f64: the loudness limit (RMS) of the microphone and of system audio
 //! Worker → parent: one JSON object per line on stdout:
 //!   {"type":"ready"} | {"type":"partial","channel","text"} | {"type":"final","channel","text","speechFinal","audio"?}
 //!   {"type":"refined","id","text","ms"} | {"type":"error","message"} | {"type":"log","message"}
@@ -29,6 +30,7 @@ pub const FRAME_AUDIO: u8 = 2;
 pub const FRAME_STOP: u8 = 3;
 pub const FRAME_START_REFINE: u8 = 4;
 pub const FRAME_REFINE: u8 = 5;
+pub const FRAME_QUIET: u8 = 6;
 
 pub fn write_frame(w: &mut impl Write, kind: u8, payload: &[u8]) -> std::io::Result<()> {
     w.write_all(&[kind])?;
@@ -139,6 +141,11 @@ pub fn worker_main() {
                     let right: Vec<i16> = (0..frames).map(|i| samples[2 * i + 1]).collect();
                     segmenters[0].push(&left, &mut events)?;
                     segmenters[1].push(&right, &mut events)?;
+                }
+                FRAME_QUIET if frame.1.len() == 16 => {
+                    for (s, v) in segmenters.iter_mut().zip(frame.1.chunks_exact(8)) {
+                        s.quiet = f64::from_le_bytes(v.try_into().unwrap());
+                    }
                 }
                 FRAME_STOP => {
                     for s in segmenters.iter_mut() {

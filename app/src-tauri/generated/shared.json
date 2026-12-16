@@ -282,7 +282,9 @@
     "ownKey": null,
     "secondPass": true,
     "useElevenLabs": false,
-    "elevenKey": ""
+    "elevenKey": "",
+    "micGateDb": -42.5,
+    "systemGateDb": -42.5
   },
   "quickActions": [
     {
