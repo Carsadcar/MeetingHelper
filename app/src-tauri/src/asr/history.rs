@@ -40,12 +40,12 @@ impl AudioHistory {
     }
 }
 
-/// The samples of an utterance that just ended at `end`. The window opens 2 s before the first words appeared, but
+/// The samples of an utterance that just ended at `end`. The window opens 0.5 s before the first sound of the phrase, but
 /// never earlier than shortly (200 ms) before the previous utterance ended, and is at most 29.5 s long.
-pub fn utterance_window(end: usize, prev_end: usize, first_text: Option<usize>) -> (usize, usize) {
+pub fn utterance_window(end: usize, prev_end: usize, first_sound: Option<usize>) -> (usize, usize) {
     let ms = |n: usize| n * SAMPLE_RATE / 1000;
-    let first = first_text.unwrap_or(prev_end) as i64;
-    let mut start = (first - ms(2000) as i64).max(prev_end as i64 - ms(200) as i64).max(0);
+    let first = first_sound.unwrap_or(prev_end) as i64;
+    let mut start = (first - ms(500) as i64).max(prev_end as i64 - ms(200) as i64).max(0);
     start = start.max(end as i64 - ms(29_500) as i64);
     ((start.max(0) as usize).min(end), end)
 }
@@ -66,10 +66,10 @@ mod tests {
     }
 
     #[test]
-    fn the_window_opens_before_the_first_words_but_not_into_the_previous_utterance() {
+    fn the_window_opens_before_the_first_sound_but_not_into_the_previous_utterance() {
         let s = SAMPLE_RATE;
-        assert_eq!(utterance_window(10 * s, 0, Some(5 * s)), (3 * s, 10 * s));
-        assert_eq!(utterance_window(10 * s, 4 * s, Some(5 * s)), (4 * s - s / 5, 10 * s));
+        assert_eq!(utterance_window(10 * s, 0, Some(5 * s)), (5 * s - s / 2, 10 * s));
+        assert_eq!(utterance_window(10 * s, 4 * s, Some(4 * s + s / 10)), (4 * s - s / 5, 10 * s));
         assert_eq!(utterance_window(40 * s, 0, Some(0)), (40 * s - 29 * s - s / 2, 40 * s));
     }
 }

@@ -7,7 +7,13 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-/// 480 ms lookahead: near-offline accuracy at live latency.
+/// How far ahead the streaming encoder listens before it writes a word, in 80 ms frames.
+///
+/// The library accepts only 0, 3, 6 and 13 (tried 0 to 30, the rest fail with "invalid argument" when the stream
+/// starts). The encoder works in steps of (right + 1) frames, so text moves forward in steps of:
+///   0 -> 80 ms, 3 -> 320 ms, 6 -> 560 ms, 13 -> 1120 ms.
+/// A smaller value means text changes more often and the last words come sooner, at the price of accuracy and CPU
+/// (measured per 100 ms of audio: about 65 ms at 0, 28 ms at 3, 25 ms at 6). 6 = near-offline accuracy at live latency.
 const ATT_CONTEXT_RIGHT: i32 = 6;
 
 /// Tags some model families leave in their text (<en-US>, <|zh|>, <|NEUTRAL|>…), and doubled spaces.

@@ -329,6 +329,11 @@ impl TranscriptionSocket for Arc<LocalAsrSocket> {
         self.queue().flush();
     }
 
+    fn busy(&self, side: &str) -> bool {
+        let channel = if side == "you" { 0 } else { 1 };
+        !self.queue().waiting_text(channel).is_empty() || self.live.lock().unwrap().get(&channel).map_or(false, |t| !t.is_empty())
+    }
+
     fn close(&self) {
         self.closed_by_us.store(true, Ordering::SeqCst);
         self.ready.store(false, Ordering::SeqCst);

@@ -36,5 +36,10 @@ pub trait TranscriptionSocket: Send + Sync {
     fn send_audio(&self, pcm16: &[u8]);
     /// Hands on at once anything finished but still being worked on (on-device: utterances in their second pass).
     fn flush(&self) {}
+    /// Whether a side ("you" / "them") still has words in the works that will arrive as a final text later
+    /// (on-device: live words not yet closed, or utterances in their second pass).
+    fn busy(&self, _side: &str) -> bool {
+        false
+    }
     fn close(&self);
 }

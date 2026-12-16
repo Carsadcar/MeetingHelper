@@ -13,7 +13,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message};
 
-// No language_code: the service detects it, which should keep English terms inside Russian speech.
+// The meeting language goes as language_code: left to guess, the service wrote Chinese for a short "mm-hm".
 const URL: &str = "wss://api.elevenlabs.io/v1/speech-to-text/realtime?model_id=scribe_v2_realtime&audio_format=pcm_16000&commit_strategy=vad&vad_silence_threshold_secs=0.7";
 /// 100 ms of one side: 16 kHz, 16-bit.
 const CHUNK_BYTES: usize = 3200;
@@ -43,8 +43,9 @@ fn unreachable(detail: String) -> String {
 }
 
 /// A session the service has accepted: connected and its first answer read, so a bad key or an empty balance is told here.
-async fn dial(key: &str) -> Result<Socket, String> {
-    let mut request = URL.into_client_request().map_err(|e| e.to_string())?;
+async fn dial(key: &str, language: &str) -> Result<Socket, String> {
+    let url = if language.is_empty() { URL.to_string() } else { format!("{URL}&language_code={language}") };
+    let mut request = url.as_str().into_client_request().map_err(|e| e.to_string())?;
     request.headers_mut().insert("xi-api-key", key.parse().map_err(|_| describe("auth_error", "").message)?);
     let attempt = async {
         let (mut ws, _) = tokio_tungstenite::connect_async(request).await.map_err(|e| unreachable(e.to_string()))?;
@@ -62,7 +63,7 @@ async fn dial(key: &str) -> Result<Socket, String> {
 
 /// Whether the key works now, and the credits left when the key may read them.
 pub async fn check(key: &str) -> Result<String, String> {
-    let mut ws = dial(key).await?;
+    let mut ws = dial(key, "").await?;
     // A little silence: an account without credits may say so only once audio arrives.
     let chunk = json!({ "message_type": "input_audio_chunk", "audio_base_64": base64::engine::general_purpose::STANDARD.encode(vec![0u8; CHUNK_BYTES]), "commit": true, "sample_rate": 16000 });
     ws.send(Message::Text(chunk.to_string().into())).await.map_err(|e| unreachable(e.to_string()))?;
@@ -102,6 +103,8 @@ struct Side {
 
 pub struct ElevenSocket {
     key: String,
+    /// The meeting language as the service wants it ("uk", "ru", ...).
+    language: String,
     sink: SocketSink,
     /// Microphone ("you"), system audio ("them").
     sides: Mutex<[Side; 2]>,
@@ -110,8 +113,8 @@ pub struct ElevenSocket {
 }
 
 impl ElevenSocket {
-    pub fn new(key: String, sink: SocketSink) -> Arc<ElevenSocket> {
-        Arc::new(ElevenSocket { key, sink, sides: Default::default(), open: Default::default(), closed_by_us: Default::default() })
+    pub fn new(key: String, language: String, sink: SocketSink) -> Arc<ElevenSocket> {
+        Arc::new(ElevenSocket { key, language, sink, sides: Default::default(), open: Default::default(), closed_by_us: Default::default() })
     }
 }
 
@@ -142,7 +145,7 @@ impl TranscriptionSocket for Arc<ElevenSocket> {
 
     async fn connect(&self) -> Result<(), String> {
         for (index, channel) in ["you", "them"].into_iter().enumerate() {
-            let (mut write, mut read) = dial(&self.key).await?.split();
+            let (mut write, mut read) = dial(&self.key, &self.language).await?.split();
             let (tx, mut rx) = mpsc::unbounded_channel::<Vec<u8>>();
             self.sides.lock().unwrap()[index].tx = Some(tx);
             tokio::spawn(async move {
@@ -247,7 +250,7 @@ mod tests {
                 _ => {}
             }
         });
-        let socket = ElevenSocket::new(std::env::var("MEETINGLY_ELEVENLABS_KEY").unwrap(), sink);
+        let socket = ElevenSocket::new(std::env::var("MEETINGLY_ELEVENLABS_KEY").unwrap(), "ru".into(), sink);
         socket.connect().await.unwrap();
         println!("connected in {} ms; speech lasts {speech_ms} ms", start.elapsed().as_millis());
         let mut tick = tokio::time::interval(std::time::Duration::from_millis(100));

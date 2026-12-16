@@ -2,6 +2,7 @@
 //! reconnection and utterance detection. Events: "state", "transcript" (TranscriptEvent), "utterance" (Utterance).
 
 use crate::asr_model::{AsrModel, RefineModels};
+use crate::asr::segmenter::QUIET_RMS;
 use crate::chat::{SessionView, Utterance};
 use crate::events::Events;
 use crate::i18n::{t, tv};
@@ -17,8 +18,15 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 const MAX_RECONNECTS: u32 = 5;
-/// An utterance is also closed when the speaker keeps talking this long without a pause.
-const UTTERANCE_MAX_MS: f64 = 20_000.0;
+/// Finished words go to the AI only after the speaker has been quiet this long, whether the engine called it a real end
+/// of phrase or cut it on its own clock in the middle of speech (it cannot tell us which). The rest of the speech may
+/// still be on its way from the engine, and should join it, not follow as a new utterance. A real end costs nothing
+/// extra: the engine's own commit comes later than this.
+const QUIET_AFTER_CUT_MS: f64 = 1000.0;
+/// Words that come right after an utterance went out are most likely its stragglers or noise: when they total this many
+/// or fewer and begin within the window below, they are kept in the transcript but not sent to the AI.
+const TAIL_MAX_WORDS: usize = 2;
+const TAIL_WINDOW_MS: f64 = 1500.0;
 
 pub type CreateSocket = Arc<dyn Fn(String, SocketSink) -> Arc<dyn TranscriptionSocket> + Send + Sync>;
 
@@ -47,6 +55,11 @@ struct State {
     reconnect_pending: bool,
     segments: Vec<Segment>,
     pending: HashMap<String, Vec<Segment>>,
+    /// When each side (microphone, system audio) last had sound.
+    sound: [f64; 2],
+    /// When each side's last utterance was sent, and when sound first came after that.
+    sent_at: HashMap<String, f64>,
+    new_since: HashMap<String, f64>,
     last_utterance: Option<Utterance>,
     engine_key: String,
     /// Why ElevenLabs was given up for this meeting; the on-device model listens instead.
@@ -163,6 +176,8 @@ impl RecordingSession {
             }
             st.segments = restored.clone();
             st.pending.clear();
+            st.sent_at.clear();
+            st.new_since.clear();
             st.last_utterance = None;
             st.reconnects = 0;
             st.eleven_down = None;
@@ -226,10 +241,21 @@ impl RecordingSession {
 
     /// Capture delivers 16 kHz stereo PCM16: left = microphone (you), right = system audio (them).
     pub fn send_audio(&self, pcm16: &[u8]) {
+        let levels = stereo_levels(pcm16);
         let socket = {
-            let st = self.state.lock().unwrap();
+            let mut st = self.state.lock().unwrap();
             if st.status != "recording" {
                 return;
+            }
+            let now = now_ms();
+            for side in 0..2 {
+                if levels[side] >= QUIET_RMS {
+                    st.sound[side] = now;
+                    let key = if side == 0 { "you" } else { "them" };
+                    if st.sent_at.contains_key(key) {
+                        st.new_since.entry(key.to_string()).or_insert(now);
+                    }
+                }
             }
             st.socket.clone()
         };
@@ -288,6 +314,8 @@ impl RecordingSession {
             let mut st = self.state.lock().unwrap();
             st.segments.clear();
             st.pending.clear();
+            st.sent_at.clear();
+            st.new_since.clear();
         }
         self.set_status("idle", None);
         if active {
@@ -416,7 +444,7 @@ impl RecordingSession {
         });
         let socket: Arc<dyn TranscriptionSocket> = match &self.deps.create_socket {
             Some(create) => create(language, sink),
-            None if key != code => Arc::new(crate::eleven::ElevenSocket::new(crate::secret_box::open(&settings.eleven_key)?, sink)),
+            None if key != code => Arc::new(crate::eleven::ElevenSocket::new(crate::secret_box::open(&settings.eleven_key)?, code, sink)),
             None => Arc::new(LocalAsrSocket::new(language, self.deps.asr_model.clone().ok_or("no speech model")?, self.deps.refine.as_ref().and_then(|r| r.for_language(&code)), sink)),
         };
         {
@@ -516,19 +544,77 @@ impl RecordingSession {
         }
         let segment = Segment { text: event.text.clone(), timestamp: now_ms(), confidence: event.confidence, speaker: event.speaker, channel: event.channel.clone() };
         let key = segment.channel.clone().unwrap_or_else(|| "all".into());
-        let close = {
+        {
             let mut st = self.state.lock().unwrap();
             st.segments.push(segment.clone());
-            let pending = st.pending.entry(key.clone()).or_default();
-            pending.push(segment);
-            event.speech_final || now_ms() - pending[0].timestamp > UTTERANCE_MAX_MS
-        };
+            st.pending.entry(key.clone()).or_default().push(segment);
+        }
         // The lock is released before the listeners run: saving the text file reads the session again.
         let added = self.state.lock().unwrap().segments.last().cloned();
         self.events.emit("segment", &serde_json::to_value(added).unwrap_or_default());
-        if close {
-            self.close_utterance(&key);
+        self.settle(&key);
+    }
+
+    /// Milliseconds since the side last had sound.
+    fn quiet_ms(&self, key: &str) -> f64 {
+        let st = self.state.lock().unwrap();
+        let last_sound = match key {
+            "you" => st.sound[0],
+            "them" => st.sound[1],
+            _ => st.sound[0].max(st.sound[1]),
+        };
+        now_ms() - last_sound
+    }
+
+    /// Whether a side's pending words may go out as one utterance: it has been quiet for `need` ms and the engine has
+    /// no more words of that side in the works.
+    fn quiet_enough(&self, key: &str, need: f64) -> bool {
+        if self.pending_len(key) == 0 {
+            return false;
         }
+        self.quiet_ms(key) >= need && !self.busy(key)
+    }
+
+    /// The engine still has words of this side in the works (they will arrive later): not the time to send.
+    fn busy(&self, key: &str) -> bool {
+        let socket = self.state.lock().unwrap().socket.clone();
+        socket.map_or(false, |s| s.busy(key))
+    }
+
+    fn pending_len(&self, key: &str) -> usize {
+        self.state.lock().unwrap().pending.get(key).map_or(0, |p| p.len())
+    }
+
+    /// A finished piece of speech arrived: out at once if its speaker has really paused, else when they do.
+    fn settle(&self, key: &str) {
+        // Its words already went out with an utterance that closed a moment ago: nothing left to wait for.
+        if self.pending_len(key) == 0 {
+            return;
+        }
+        let need = QUIET_AFTER_CUT_MS;
+        // The speaker has already been quiet long enough: out at once, last word included.
+        if self.quiet_enough(key, need) {
+            return self.close_utterance(key);
+        }
+        // Otherwise more words may be coming: wait for them, or for the silence.
+        let Some(me) = self.arc() else { return };
+        let (key, seen) = (key.to_string(), self.pending_len(key));
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                if me.status() == "idle" {
+                    return;
+                }
+                // More words came (they have a watcher of their own).
+                if me.pending_len(&key) != seen {
+                    return;
+                }
+                if me.quiet_enough(&key, need) {
+                    me.close_utterance(&key);
+                    return;
+                }
+            }
+        });
     }
 
     fn close_utterance(&self, key: &str) {
@@ -536,6 +622,16 @@ impl RecordingSession {
             let mut st = self.state.lock().unwrap();
             let Some(pending) = st.pending.remove(key).filter(|p| !p.is_empty()) else { return };
             let last = pending.last().unwrap();
+            // A short scrap right after the last send (a straggler word, a "mm-hm"): the AI has the question already.
+            let words: usize = pending.iter().map(|s| s.text.split_whitespace().count()).sum();
+            let now = now_ms();
+            let started = st.new_since.remove(key);
+            if let Some(sent) = st.sent_at.get(key).copied() {
+                if words <= TAIL_MAX_WORDS && started.map_or(now - sent <= TAIL_WINDOW_MS, |t| t - sent <= TAIL_WINDOW_MS) {
+                    return;
+                }
+            }
+            st.sent_at.insert(key.to_string(), now);
             let u = Utterance { text: pending.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" "), speaker: last.speaker, channel: last.channel.clone(), timestamp: now_ms() };
             st.last_utterance = Some(u.clone());
             u
@@ -571,6 +667,22 @@ impl RecordingSession {
     }
 }
 
+/// The sound level of each side of the capture's 16 kHz stereo PCM16 (left = microphone, right = system audio), 0 to 1.
+fn stereo_levels(pcm16: &[u8]) -> [f64; 2] {
+    let (mut sum, mut frames) = ([0f64; 2], 0f64);
+    for frame in pcm16.chunks_exact(4) {
+        for side in 0..2 {
+            let s = i16::from_le_bytes([frame[2 * side], frame[2 * side + 1]]) as f64 / 32768.0;
+            sum[side] += s * s;
+        }
+        frames += 1.0;
+    }
+    if frames == 0.0 {
+        return [0.0; 2];
+    }
+    [(sum[0] / frames).sqrt(), (sum[1] / frames).sqrt()]
+}
+
 impl SessionView for RecordingSession {
     fn transcript_text(&self) -> String {
         self.transcript()
@@ -596,6 +708,7 @@ mod tests {
         sink: SocketSink,
         open: AtomicBool,
         audio: Mutex<usize>,
+        busy: AtomicBool,
     }
 
     #[async_trait::async_trait]
@@ -612,6 +725,9 @@ mod tests {
         }
         fn close(&self) {
             self.open.store(false, Ordering::SeqCst);
+        }
+        fn busy(&self, _side: &str) -> bool {
+            self.busy.load(Ordering::SeqCst)
         }
     }
 
@@ -630,7 +746,7 @@ mod tests {
             on_finished: None,
             on_discarded: None,
             create_socket: Some(Arc::new(move |_language, sink| {
-                let s = Arc::new(FakeSocket { sink, open: AtomicBool::new(false), audio: Mutex::new(0) });
+                let s = Arc::new(FakeSocket { sink, open: AtomicBool::new(false), audio: Mutex::new(0), busy: AtomicBool::new(false) });
                 *l.lock().unwrap() = Some(s.clone());
                 s as Arc<dyn TranscriptionSocket>
             })),
@@ -651,14 +767,16 @@ mod tests {
         session.start().await.unwrap();
         assert_eq!(session.status(), "recording");
         let s = socket.lock().unwrap().clone().unwrap();
+        session.send_audio(&loud_them()); // the other side is speaking
         said(&s, "So how would you design", "them", false);
         said(&s, "Hm", "you", true);
         said(&s, "a rate limiter?", "them", true);
+        tokio::time::sleep(Duration::from_millis(1300)).await; // a second of quiet, then the whole question goes out
         assert_eq!(*heard.lock().unwrap(), vec!["Hm".to_string(), "So how would you design a rate limiter?".to_string()]);
         assert_eq!(session.last().unwrap().channel.as_deref(), Some("them"));
         assert_eq!(session.transcript(), "Them: So how would you design\nYou: Hm\nThem: a rate limiter?");
         session.send_audio(&[0u8; 8]);
-        assert_eq!(*s.audio.lock().unwrap(), 8);
+        assert_eq!(*s.audio.lock().unwrap(), 6408);
         let m = session.finish().await.unwrap();
         assert_eq!(m.title, "So how would you design Hm a rate limiter");
         assert_eq!(meetings.list().len(), 1);
@@ -682,6 +800,65 @@ mod tests {
         session.pause();
         session.resume();
         assert!(!session.engine_key().contains("elevenlabs"));
+    }
+
+    fn loud_them() -> Vec<u8> {
+        // 100 ms: silent microphone, loud system audio.
+        (0..1600).flat_map(|_| [0, 0, 0xB8, 0x0B]).collect()
+    }
+
+    #[tokio::test]
+    async fn nothing_goes_out_while_the_engine_still_has_words_of_that_side_in_the_works() {
+        let (session, socket, _m) = setup();
+        let heard = Arc::new(Mutex::new(vec![]));
+        let h = heard.clone();
+        session.events.on("utterance", move |u| h.lock().unwrap().push(u["text"].as_str().unwrap().to_string()));
+        session.start().await.unwrap();
+        let s = socket.lock().unwrap().clone().unwrap();
+        s.busy.store(true, Ordering::SeqCst); // the last phrase is in the second pass
+        said(&s, "Tell me about your last project", "them", true);
+        tokio::time::sleep(Duration::from_millis(1300)).await;
+        assert!(heard.lock().unwrap().is_empty(), "sent while the engine was still working");
+        said(&s, "and how it ended.", "them", true);
+        s.busy.store(false, Ordering::SeqCst);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(*heard.lock().unwrap(), vec!["Tell me about your last project and how it ended.".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn a_scrap_of_two_words_right_after_a_send_is_kept_but_not_sent_and_a_longer_phrase_is() {
+        let (session, socket, _m) = setup();
+        let heard = Arc::new(Mutex::new(vec![]));
+        let h = heard.clone();
+        session.events.on("utterance", move |u| h.lock().unwrap().push(u["text"].as_str().unwrap().to_string()));
+        session.start().await.unwrap();
+        let s = socket.lock().unwrap().clone().unwrap();
+        said(&s, "Tell me about Rust.", "them", true);
+        said(&s, "so yeah", "them", true); // a straggler right after the send
+        assert_eq!(*heard.lock().unwrap(), vec!["Tell me about Rust.".to_string()]);
+        assert!(session.transcript().contains("so yeah"), "the scrap stays in the transcript");
+        said(&s, "and what about Chromium", "them", true);
+        assert_eq!(heard.lock().unwrap().len(), 2, "three or more words are a new question");
+    }
+
+    #[tokio::test]
+    async fn a_phrase_cut_by_the_engine_while_the_speaker_goes_on_waits_for_the_pause() {
+        let (session, socket, _m) = setup();
+        let heard = Arc::new(Mutex::new(vec![]));
+        let h = heard.clone();
+        session.events.on("utterance", move |u| h.lock().unwrap().push(u["text"].as_str().unwrap().to_string()));
+        session.start().await.unwrap();
+        let s = socket.lock().unwrap().clone().unwrap();
+        session.send_audio(&loud_them());
+        said(&s, "So tell me about", "them", true); // cut on the engine's clock, the speaker is still talking
+        assert!(heard.lock().unwrap().is_empty(), "sent in the middle of the speech");
+        // The speaker stops; the engine's own pause passes and the rest of the words arrive 0.7 s later.
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        assert!(heard.lock().unwrap().is_empty(), "the held piece went out before its last words came");
+        said(&s, "your last project.", "them", true);
+        assert!(heard.lock().unwrap().is_empty(), "sent before a full second of silence");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(*heard.lock().unwrap(), vec!["So tell me about your last project.".to_string()]);
     }
 
     #[tokio::test]
