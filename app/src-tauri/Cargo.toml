@@ -58,3 +58,10 @@ opt-level = 2
 # Serve the built interface from the app itself (without it a debug build loads devUrl).
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+# The dev tools that call a real model: chat-eval and the --chat-sim switch. Not part of the app.
+eval = []
+
+[[bin]]
+name = "chat-eval"
+path = "src/bin/chat-eval.rs"
+required-features = ["eval"]

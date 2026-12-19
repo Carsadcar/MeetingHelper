@@ -37,7 +37,6 @@ pub struct SessionDeps {
     pub asr_model: Option<Arc<AsrModel>>,
     pub refine: Option<Arc<RefineModels>>,
     pub on_finished: Option<Arc<dyn Fn(&Meeting) + Send + Sync>>,
-    pub on_discarded: Option<Arc<dyn Fn() + Send + Sync>>,
     /// Injectable for tests.
     pub create_socket: Option<CreateSocket>,
 }
@@ -64,6 +63,8 @@ struct State {
     /// Why ElevenLabs was given up for this meeting; the on-device model listens instead.
     eleven_down: Option<String>,
     opening: bool,
+    /// The id of this session's meeting once it was saved: saving again updates it instead of making another.
+    meeting_id: Option<String>,
 }
 
 pub struct RecordingSession {
@@ -149,13 +150,27 @@ impl RecordingSession {
         self.state.lock().unwrap().last_utterance.clone()
     }
 
+    /// Starts listening, or goes on listening after a stop: what was said before stays, the session is the same.
     pub async fn start(&self) -> Result<Value, String> {
-        self.open(now_ms(), vec![]).await
+        let started = self.state.lock().unwrap().started_at.unwrap_or_else(now_ms);
+        self.open(started, None).await
     }
 
-    /// Goes on with an interrupted meeting: what was said before the interruption is shown again.
-    pub async fn resume_saved(&self, started_at: f64, segments: Vec<Segment>) -> Result<Value, String> {
-        self.open(started_at, segments).await
+    /// An interrupted session back, not listening: what was said and when it began. Nothing is sent anywhere.
+    pub fn restore(&self, started_at: f64, segments: Vec<Segment>, meeting_id: Option<String>) {
+        let mut st = self.state.lock().unwrap();
+        st.segments = segments;
+        st.started_at = Some(started_at);
+        st.meeting_id = meeting_id;
+        st.pending.clear();
+        st.sent_at.clear();
+        st.new_since.clear();
+        st.last_utterance = None;
+    }
+
+    /// The id of the meeting this session was saved as, if it was.
+    pub fn meeting_id(&self) -> Option<String> {
+        self.state.lock().unwrap().meeting_id.clone()
     }
 
     pub fn segments(&self) -> Vec<Segment> {
@@ -166,14 +181,17 @@ impl RecordingSession {
         self.state.lock().unwrap().started_at
     }
 
-    async fn open(&self, started_at: f64, restored: Vec<Segment>) -> Result<Value, String> {
+    /// `restored`: segments to show again (a session that came back); None keeps what is there.
+    async fn open(&self, started_at: f64, restored: Option<Vec<Segment>>) -> Result<Value, String> {
         {
             let mut st = self.state.lock().unwrap();
             if st.status != "idle" {
                 drop(st);
                 return Ok(self.state());
             }
-            st.segments = restored.clone();
+            if let Some(r) = &restored {
+                st.segments = r.clone();
+            }
             st.pending.clear();
             st.sent_at.clear();
             st.new_since.clear();
@@ -183,7 +201,7 @@ impl RecordingSession {
             st.started_at = Some(started_at);
         }
         self.set_status("connecting", None);
-        for s in restored {
+        for s in restored.unwrap_or_default() {
             let event = TranscriptEvent { text: s.text, is_final: true, speech_final: true, confidence: s.confidence, speaker: s.speaker, channel: s.channel };
             self.events.emit("transcript", &serde_json::to_value(&event).unwrap_or_default());
         }
@@ -198,7 +216,9 @@ impl RecordingSession {
                 {
                     let mut st = self.state.lock().unwrap();
                     st.socket = None;
-                    st.started_at = None;
+                    if st.segments.is_empty() {
+                        st.started_at = None;
+                    }
                 }
                 self.set_status("idle", Some(e.clone()));
                 Err(e)
@@ -269,41 +289,49 @@ impl RecordingSession {
         }
     }
 
-    /// Stop and save. None when nothing was transcribed.
-    pub async fn finish(&self) -> Option<Meeting> {
+    /// Stops listening. The session stays as it is: what was said, the chat, the copies. It goes on with Start.
+    pub fn stop(&self) -> Value {
         if self.status() == "idle" {
-            return None;
+            return self.state();
         }
         let socket = self.state.lock().unwrap().socket.clone();
         if let Some(s) = socket {
             s.flush();
         }
-        let meeting = self.to_meeting(now_ms());
+        let started = self.state.lock().unwrap().started_at;
         self.teardown();
+        self.state.lock().unwrap().started_at = started;
         self.set_status("idle", None);
-        self.events.emit("ended", &Value::Null);
-        let meeting = meeting?;
-        // The report goes to the AI on the user's key; without one there is none.
-        let reports = self.deps.reports.clone().filter(|_| self.deps.settings.get().own_key.is_some());
-        let mut saved = meeting;
-        if reports.is_some() {
-            saved.status = "processing".into();
+        self.state()
+    }
+
+    /// Saves the session as a meeting (and its text file). Saving again updates the same meeting. None when nothing was
+    /// transcribed. The report goes to the AI on the user's key, only when asked for.
+    pub async fn save(&self, report: bool) -> Option<Meeting> {
+        let mut meeting = self.to_meeting(now_ms())?;
+        self.state.lock().unwrap().meeting_id = Some(meeting.id.clone());
+        // An earlier report stays until a new one is made.
+        if let Some(previous) = self.deps.meetings.get(&meeting.id) {
+            meeting.summary = previous.summary;
+            meeting.created_at = previous.created_at;
         }
-        self.deps.meetings.save(saved.clone(), false);
+        let reports = self.deps.reports.clone().filter(|_| report && self.deps.settings.get().own_key.is_some());
+        meeting.status = if reports.is_some() { "processing".into() } else { "completed".into() };
+        self.deps.meetings.save(meeting.clone(), false);
         if let Some(f) = &self.deps.on_finished {
-            f(&saved);
+            f(&meeting);
         }
         // In the background, after the text file is written: the report is added to it.
         if let Some(reports) = reports {
-            let id = saved.id.clone();
+            let id = meeting.id.clone();
             tokio::spawn(async move {
                 reports.generate(&id).await;
             });
         }
-        Some(saved)
+        Some(meeting)
     }
 
-    /// The session so far, saved nowhere (the transcript file is written from it every minute).
+    /// The session so far, saved nowhere (the transcript file is written from it every minute while listening).
     pub fn draft(&self) -> Option<Meeting> {
         if self.status() == "idle" {
             None
@@ -312,24 +340,25 @@ impl RecordingSession {
         }
     }
 
-    pub fn cancel(&self) -> Value {
-        let active = self.status() != "idle";
-        self.teardown();
+    /// The session as a meeting, whether it is listening or not. None when nothing was transcribed.
+    pub fn current_meeting(&self) -> Option<Meeting> {
+        self.to_meeting(now_ms())
+    }
+
+    /// A new session: listening stops and what was said is forgotten. Saving what was there is up to the caller.
+    pub fn new_session(&self) {
+        self.stop();
         {
             let mut st = self.state.lock().unwrap();
             st.segments.clear();
             st.pending.clear();
             st.sent_at.clear();
             st.new_since.clear();
+            st.last_utterance = None;
+            st.started_at = None;
+            st.meeting_id = None;
         }
-        self.set_status("idle", None);
-        if active {
-            self.events.emit("ended", &Value::Null);
-            if let Some(f) = &self.deps.on_discarded {
-                f();
-            }
-        }
-        self.state()
+        self.emit_state();
     }
 
     /// Settings changed: when the meeting language (or the engine) differs from the running engine's, it reopens.
@@ -375,7 +404,7 @@ impl RecordingSession {
         let segments = st.segments.clone();
         let text = segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
         Some(Meeting {
-            id: format!("meeting_{}_{}", start as u64, &crate::chat::new_id()[..6].to_lowercase()),
+            id: st.meeting_id.clone().unwrap_or_else(|| format!("meeting_{}_{}", start as u64, &crate::chat::new_id()[..6].to_lowercase())),
             title: title_from_transcript(&text),
             start_time: start,
             end_time: end,
@@ -650,7 +679,10 @@ impl RecordingSession {
             }
             st.sent_at.insert(key.to_string(), now);
             let u = Utterance { text: pending.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join(" "), speaker: last.speaker, channel: last.channel.clone(), timestamp: now_ms() };
-            st.last_utterance = Some(u.clone());
+            // The Answer button and the line above the chat are about what the other side said, not about the user's own words.
+            if last.channel.as_deref() != Some(Side::Mic.name()) {
+                st.last_utterance = Some(u.clone());
+            }
             u
         };
         self.events.emit("utterance", &serde_json::to_value(&utterance).unwrap_or_default());
@@ -761,7 +793,6 @@ mod tests {
             asr_model: None,
             refine: None,
             on_finished: None,
-            on_discarded: None,
             create_socket: Some(Arc::new(move |_language, sink| {
                 let s = Arc::new(FakeSocket { sink, open: AtomicBool::new(false), audio: Mutex::new(0), busy: AtomicBool::new(false) });
                 *l.lock().unwrap() = Some(s.clone());
@@ -794,11 +825,15 @@ mod tests {
         assert_eq!(session.transcript(), "Them: So how would you design\nYou: Hm\nThem: a rate limiter?");
         session.send_audio(&[0u8; 8]);
         assert_eq!(*s.audio.lock().unwrap(), 6408);
-        let m = session.finish().await.unwrap();
-        assert_eq!(m.title, "So how would you design Hm a rate limiter");
-        assert_eq!(meetings.list().len(), 1);
+        // Stopping only stops the listening: what was said stays, and nothing is saved until asked.
+        session.stop();
         assert_eq!(session.status(), "idle");
         assert!(!s.is_open());
+        assert!(session.transcript().contains("a rate limiter?"));
+        assert_eq!(meetings.list().len(), 0);
+        let m = session.save(false).await.unwrap();
+        assert_eq!(m.title, "So how would you design Hm a rate limiter");
+        assert_eq!(meetings.list().len(), 1);
     }
 
     #[tokio::test]
@@ -920,18 +955,45 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_interrupted_meeting_goes_on_where_it_stopped() {
+    async fn a_session_that_came_back_goes_on_where_it_stopped() {
         let (session, socket, _m) = setup();
-        let shown = Arc::new(Mutex::new(vec![]));
-        let s = shown.clone();
-        session.events.on("transcript", move |e| s.lock().unwrap().push(e["text"].as_str().unwrap().to_string()));
         let before = Segment { text: "tell me about yourself".into(), channel: Some(Side::System.name().into()), ..Default::default() };
-        session.resume_saved(1000.0, vec![before]).await.unwrap();
+        session.restore(1000.0, vec![before], None);
+        assert_eq!((session.status().as_str(), session.started_at()), ("idle", Some(1000.0)), "back, but not listening");
+        assert_eq!(session.transcript(), "Them: tell me about yourself");
+        session.start().await.unwrap();
         assert_eq!((session.status().as_str(), session.started_at()), ("recording", Some(1000.0)));
-        assert_eq!(*shown.lock().unwrap(), vec!["tell me about yourself".to_string()], "back on screen");
         let socket = socket.lock().unwrap().clone().unwrap();
         said(&socket, "I am an engineer", Side::Mic, true);
         assert_eq!(session.transcript(), "Them: tell me about yourself\nYou: I am an engineer");
+    }
+
+    #[tokio::test]
+    async fn listening_again_after_a_stop_is_the_same_session_and_saving_again_updates_the_same_meeting() {
+        let (session, socket, meetings) = setup();
+        session.start().await.unwrap();
+        said(&socket.lock().unwrap().clone().unwrap(), "first part", Side::System, true);
+        session.stop();
+        let first = session.save(false).await.unwrap();
+        session.start().await.unwrap();
+        said(&socket.lock().unwrap().clone().unwrap(), "second part", Side::System, true);
+        session.stop();
+        let second = session.save(false).await.unwrap();
+        assert_eq!(first.id, second.id);
+        assert_eq!(meetings.list().len(), 1);
+        assert_eq!(meetings.get(&first.id).unwrap().full_transcript_text, "Them: first part second part");
+    }
+
+    #[tokio::test]
+    async fn a_new_session_forgets_what_was_said_and_saves_nothing() {
+        let (session, socket, meetings) = setup();
+        session.start().await.unwrap();
+        said(&socket.lock().unwrap().clone().unwrap(), "something", Side::System, true);
+        session.new_session();
+        assert_eq!(session.status(), "idle");
+        assert!(session.segments().is_empty() && session.started_at().is_none() && session.meeting_id().is_none());
+        assert!(meetings.list().is_empty());
+        assert!(session.save(false).await.is_none(), "nothing to save");
     }
 
     #[tokio::test]

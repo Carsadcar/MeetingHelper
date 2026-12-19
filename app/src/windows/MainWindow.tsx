@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Camera, Captions, Check, Crop, EyeOff, Layers, MessageSquare, Mic, Pause, Play, Power, Settings, X } from "lucide-react"
+import { Camera, Captions, Crop, EyeOff, FilePlus2, Layers, MessageSquare, Mic, Pause, Play, Power, Save, Settings, Square, X } from "lucide-react"
 import { DEFAULT_SHORTCUTS } from "@shared/types"
 import { t } from "@shared/i18n"
 import { api, shortcutLabel } from "@/lib/api"
@@ -19,6 +19,14 @@ export function MainWindow() {
   const KEYS = settings?.shortcuts ?? DEFAULT_SHORTCUTS
   const elapsed = useElapsed(session.startedAt)
   const [error, setError] = useState<string | null>(null)
+  // A question the toolbar asks in place of its buttons: about the report, or about saving before a new session.
+  // "save": about the report; "new": whether to save before a new session; "newReport": the report, then the new session.
+  const [ask, setAsk] = useState<null | "save" | "new" | "newReport">(null)
+  const [note, setNote] = useState<string | null>(null)
+  const flash = (text: string) => {
+    setNote(text)
+    setTimeout(() => setNote(null), 3000)
+  }
   const run = async (action: () => Promise<unknown>) => {
     try {
       setError(null)
@@ -34,12 +42,33 @@ export function MainWindow() {
       await api.invoke("panel:show", "transcript")
       await api.invoke("session:start")
     })
-  const finish = () =>
+  // Saving and a new session are the user's to press: listening only listens.
+  const save = (report: boolean) =>
     run(async () => {
-      // Every finished session becomes a meeting and a .txt in Documents/Meetingly; the file manager opens on it.
-      const meeting = await api.invoke("session:finish")
-      if (!meeting) return
-      await api.invoke("transcripts:reveal")
+      setAsk(null)
+      const meeting = await api.invoke("session:save", report)
+      flash(meeting ? t("Session saved.") : t("Nothing to save yet."))
+    })
+  const askSave = () =>
+    run(async () => {
+      const { hasContent } = await api.invoke("session:dirty")
+      if (!hasContent) return flash(t("Nothing to save yet."))
+      // A report needs the AI, so it is asked about only when there is a key.
+      if (settings?.ownKey) setAsk("save")
+      else await save(false)
+    })
+  const askNew = () =>
+    run(async () => {
+      const { hasContent, dirty } = await api.invoke("session:dirty")
+      if (hasContent && dirty) setAsk("new")
+      else await api.invoke("session:new")
+    })
+  // Saving first is the same as the Save button: it asks about the report when there is a key to make one with.
+  const newSession = (saveFirst: boolean, report = false) =>
+    run(async () => {
+      setAsk(null)
+      if (saveFirst) await api.invoke("session:save", report)
+      await api.invoke("session:new")
     })
   const screenshot = () =>
     run(async () => {
@@ -61,42 +90,75 @@ export function MainWindow() {
 
         <Divider />
 
-        {session.status === "idle" ? (
-          <Button variant="ghost" size="md" onClick={listen} title={t("Start listening ({shortcut})", { shortcut: shortcutLabel(KEYS.listen) })}>
-            <Mic className="h-4 w-4" />
-            {t("Listen")}
-          </Button>
-        ) : (
-          <div className="flex items-center gap-1">
-            {/* The timer doubles as the live-transcript toggle: closing that window must not strand the session. */}
-            <Button
-              variant={showing("transcript") ? "secondary" : "ghost"}
-              size="md"
-              className={cn("gap-1.5 text-xs tabular-nums", live ? "text-rose-300" : "text-white/70")}
-              onClick={() => api.invoke("panel:toggle", "transcript")}
-              title={showing("transcript") ? t("Hide the live transcript") : t("Show the live transcript")}
-            >
-              <Dot className={cn(live && "animate-pulse bg-rose-400", paused && "bg-amber-400", connecting && "animate-pulse bg-sky-400")} />
-              {elapsed}
-              <Captions className="h-4 w-4 opacity-80" />
-            </Button>
-            {live && (
-              <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("session:pause"))} title={t("Pause")}>
-                <Pause className="h-4 w-4" />
-              </Button>
+        {ask ? (
+          <div className="flex items-center gap-1.5 px-1 text-xs">
+            <span className="text-white/80">{ask === "new" ? t("Save this session first?") : t("Make a report?")}</span>
+            {ask === "new" ? (
+              <>
+                <Button variant="secondary" size="md" onClick={() => (settings?.ownKey ? setAsk("newReport") : void newSession(true))}>
+                  {t("Save")}
+                </Button>
+                <Button variant="ghost" size="md" onClick={() => void newSession(false)}>
+                  {t("Don't save")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="secondary" size="md" onClick={() => void (ask === "save" ? save(true) : newSession(true, true))}>
+                  {t("With report")}
+                </Button>
+                <Button variant="ghost" size="md" onClick={() => void (ask === "save" ? save(false) : newSession(true, false))}>
+                  {t("No report")}
+                </Button>
+              </>
             )}
-            {paused && (
-              <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("session:resume"))} title={t("Resume")}>
-                <Play className="h-4 w-4" />
-              </Button>
-            )}
-            <Button variant="ghost" size="icon" className="text-emerald-300 hover:text-emerald-200" onClick={finish} title={t("Finish and save meeting")}>
-              <Check className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="text-white/50" onClick={() => run(() => api.invoke("session:cancel"))} title={t("Discard session")}>
+            <Button variant="ghost" size="icon" onClick={() => setAsk(null)} title={t("Cancel")}>
               <X className="h-4 w-4" />
             </Button>
           </div>
+        ) : (
+          <>
+            {session.status === "idle" ? (
+              <Button variant="ghost" size="md" onClick={listen} title={t("Start listening ({shortcut})", { shortcut: shortcutLabel(KEYS.listen) })}>
+                <Mic className="h-4 w-4" />
+                {t("Listen")}
+              </Button>
+            ) : (
+              <div className="flex items-center gap-1">
+                {/* The timer doubles as the live-transcript toggle: closing that window must not strand the session. */}
+                <Button
+                  variant={showing("transcript") ? "secondary" : "ghost"}
+                  size="md"
+                  className={cn("gap-1.5 text-xs tabular-nums", live ? "text-rose-300" : "text-white/70")}
+                  onClick={() => api.invoke("panel:toggle", "transcript")}
+                  title={showing("transcript") ? t("Hide the live transcript") : t("Show the live transcript")}
+                >
+                  <Dot className={cn(live && "animate-pulse bg-rose-400", paused && "bg-amber-400", connecting && "animate-pulse bg-sky-400")} />
+                  {elapsed}
+                  <Captions className="h-4 w-4 opacity-80" />
+                </Button>
+                {live && (
+                  <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("session:pause"))} title={t("Pause")}>
+                    <Pause className="h-4 w-4" />
+                  </Button>
+                )}
+                {paused && (
+                  <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("session:resume"))} title={t("Resume")}>
+                    <Play className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={() => run(() => api.invoke("session:stop"))} title={t("Stop listening")}>
+                  <Square className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+            <Button variant="ghost" size="icon" className="text-emerald-300 hover:text-emerald-200" onClick={() => void askSave()} title={t("Save session")}>
+              <Save className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => void askNew()} title={t("New session")}>
+              <FilePlus2 className="h-4 w-4" />
+            </Button>
+          </>
         )}
 
         <Divider />
@@ -137,8 +199,8 @@ export function MainWindow() {
         </Button>
         <Grip />
       </div>
-      {(error || session.notice) && (
-        <div className="mt-1 max-w-[520px] truncate rounded-md bg-black/80 px-3 py-1 text-xs text-amber-200">{error ?? session.notice}</div>
+      {(error || note || session.notice) && (
+        <div className="mt-1 max-w-[520px] truncate rounded-md bg-black/80 px-3 py-1 text-xs text-amber-200">{error ?? note ?? session.notice}</div>
       )}
     </div>
   )

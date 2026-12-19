@@ -7,8 +7,10 @@ use crate::events::Events;
 use crate::i18n::t;
 use crate::llm::{Chat, LlmError, Message, OnChunk, Task};
 use crate::meetings::now_ms;
+use crate::rules;
 use crate::settings::{Prompt, SettingsStore};
 use crate::shared::SHARED;
+use crate::work_copy::{self, TailFilter};
 use futures_util::future::BoxFuture;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -28,6 +30,8 @@ const REPEAT_WINDOW_MS: f64 = 120_000.0;
 const FRAGMENT_JOIN_MS: f64 = 20_000.0;
 const FRAGMENT_MAX_PARTS: usize = 4;
 const FRAGMENT_MAX_CHARS: usize = 600;
+/// Only a short scrap is held as a half-sentence: a long piece of someone's talk is not a question cut in two.
+const FRAGMENT_HOLD_MAX_CHARS: usize = 200;
 const PROBE_FAILURE_REPEAT_MS: f64 = 5.0 * 60_000.0;
 const PROBE_FAILURES_BEFORE_NOTICE: u32 = 3;
 /// What the model replies, alone, when what it heard needs no answer.
@@ -105,6 +109,23 @@ pub struct ChatDeps {
     pub can_auto_answer: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
+/// A visible reply as it stands: what is on screen so far, and how to stop it.
+#[derive(Clone)]
+struct Live {
+    id: String,
+    kind: String,
+    text: String,
+    cancel: CancellationToken,
+}
+
+/// The state of one streamed reply: what the gate decided, whether it is on screen, and what is held back.
+struct Local {
+    gate: Gate,
+    committed: bool,
+    head: String,
+    tail: TailFilter,
+}
+
 struct Probe {
     superseded: AtomicBool,
     cancel: CancellationToken,
@@ -135,6 +156,14 @@ struct State {
     probe_failure: Option<(String, f64)>,
     probe_failures: u32,
     checking_unfinished: bool,
+    /// The meeting's working copies of the resume and the job description (None until first used).
+    work_resume: Option<String>,
+    work_vacancy: Option<String>,
+    /// The meeting's generation: changes when a meeting begins, ends or is restored. A reply started in an earlier one is
+    /// frozen and puts nothing anywhere.
+    epoch: u64,
+    /// The visible reply that is being written now, as far as it has got.
+    live: Option<Live>,
 }
 
 pub struct ChatService {
@@ -210,10 +239,34 @@ pub fn about_user(prompt: &Prompt) -> Vec<String> {
         .collect()
 }
 
+/// The resume, the vacancy and the notes for an answer: the working copies with numbered lines, and a line for each that is empty.
+/// A prompt of the user's own (not the default) gets the plain texts as before.
+pub fn about_user_work(prompt: &Prompt, resume: &str, vacancy: &str) -> Vec<String> {
+    if !prompt.content.contains("WHERE THE EXAMPLES COME FROM") {
+        return about_user(prompt);
+    }
+    let (resume, vacancy) = (resume.trim(), vacancy.trim());
+    let mut out = vec![];
+    out.push(if resume.is_empty() { rules::NO_RESUME.to_string() } else { format!("{}:\n{}", rules::RESUME_HEADING, work_copy::numbered(resume)) });
+    out.push(if vacancy.is_empty() { rules::NO_VACANCY.to_string() } else { format!("{}:\n{}", rules::VACANCY_HEADING, work_copy::numbered(vacancy)) });
+    if resume.is_empty() && vacancy.is_empty() {
+        out.push(rules::NO_BOTH.to_string());
+    }
+    if let Some(n) = prompt.notes.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        out.push(format!("The user's own notes for the answers, follow them:\n{n}"));
+    }
+    out
+}
+
 /// The active prompt plus the user's resume, the vacancy and notes, the answer layout and length, and the language.
 pub fn compose_system_prompt(prompt: &Prompt, answer_length: &str, answer_style: &str, language_instruction: &str) -> String {
+    compose_with_work(prompt, prompt.resume.as_deref().unwrap_or(""), prompt.vacancy.as_deref().unwrap_or(""), answer_length, answer_style, language_instruction)
+}
+
+/// The same, with the meeting's working copies of the resume and the vacancy instead of the saved ones.
+pub fn compose_with_work(prompt: &Prompt, resume: &str, vacancy: &str, answer_length: &str, answer_style: &str, language_instruction: &str) -> String {
     let mut parts = vec![prompt.content.trim().to_string()];
-    parts.extend(about_user(prompt));
+    parts.extend(about_user_work(prompt, resume, vacancy));
     parts.push(SHARED.answer_styles.get(answer_style).map_or_else(|| SHARED.answer_format.clone(), |s| s.format.clone()));
     // Text read aloud has its own lengths: the usual ones speak of catch points.
     let length = if answer_style == "spoken" || answer_style == "both" {
@@ -250,6 +303,29 @@ pub fn build_messages(system: &str, history: &[ChatMessage], transcript: &str) -
         messages.push(Message::new(&m.role, content));
     }
     messages
+}
+
+/// How a heard utterance is answered.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Reply {
+    /// The user pressed Answer: always answered.
+    Forced,
+    /// Only technical and professional questions.
+    Technical,
+    /// Any question, whatever the topic.
+    All,
+    /// Everything, except what an earlier answer already covers.
+    Pause,
+}
+
+impl Reply {
+    fn from_mode(mode: &str) -> Reply {
+        match mode {
+            "technical" => Reply::Technical,
+            "always" => Reply::Pause,
+            _ => Reply::All,
+        }
+    }
 }
 
 impl ChatService {
@@ -289,7 +365,7 @@ impl ChatService {
     /// `prompt`, when given, is what the model gets while chat shows `text` (quick actions).
     pub async fn send(self: Arc<Self>, text: String, prompt: Option<String>) {
         let trimmed = text.trim().to_string();
-        if trimmed.is_empty() || self.is_busy() {
+        if trimmed.is_empty() || !self.try_claim() {
             return;
         }
         self.supersede_probe();
@@ -342,7 +418,7 @@ impl ChatService {
     /// "Answer now": the last thing heard, always answered.
     pub async fn answer_last(self: Arc<Self>) -> bool {
         let Some(last) = self.deps.session.last_utterance() else { return false };
-        if self.is_busy() {
+        if !self.try_claim() {
             return false;
         }
         self.supersede_probe();
@@ -352,7 +428,7 @@ impl ChatService {
             st.queued = None;
             st.fragment = None;
         }
-        self.clone().answer_utterance(last.text.trim().to_string(), false).await;
+        self.clone().answer_utterance(last.text.trim().to_string(), Reply::Forced).await;
         self.drain_soon();
         true
     }
@@ -407,11 +483,12 @@ impl ChatService {
 
     /// Sends the whole set as one request, with what the user typed. A failed request keeps the set.
     pub async fn send_shots(self: Arc<Self>, text: String) -> Result<Value, String> {
-        if self.is_busy() {
+        if !self.try_claim() {
             return Err(t("Wait for the current answer to finish."));
         }
         let shots = std::mem::take(&mut self.state.lock().unwrap().shots);
         if shots.is_empty() {
+            self.set_busy(false);
             return Err(t("The set is empty."));
         }
         self.emit_shots();
@@ -440,14 +517,18 @@ impl ChatService {
     /// One question about pictures: what the user typed and the answer (or the error) go into the chat.
     async fn ask_about(self: &Arc<Self>, pictures: &[String], ask: &str, typed: &str) -> Result<Value, String> {
         self.supersede_probe();
-        self.set_busy(true);
         if !typed.is_empty() {
             self.push(None, "user", "text", typed.to_string());
         }
-        let system = self.system_prompt();
-        let result = match self.deps.llm.vision(pictures, ask, Some(&system)).await {
+        let (system, version) = self.system_prompt();
+        let outcome = self.deps.llm.vision(pictures, ask, Some(&system)).await;
+        if self.state.lock().unwrap().epoch != version {
+            return Err(String::new());
+        }
+        let result = match outcome {
             Ok(res) => {
-                let answer = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
+                let shown = self.take_notes(&res.text, version);
+                let answer = if shown.is_empty() { t("(no description)") } else { shown };
                 self.push(None, "assistant", "screenshot", answer);
                 Ok(json!({ "text": res.text, "tokens": res.tokens }))
             }
@@ -470,12 +551,12 @@ impl ChatService {
             }
             return Ok(Value::Null);
         }
-        if self.is_busy() {
+        if !self.try_claim() {
             return Err(t("Wait for the current answer to finish."));
         }
         self.supersede_probe();
-        self.set_busy(true);
         let restore = self.deps.hide_for_capture.as_ref().map(|h| h());
+        let (system, version) = self.system_prompt();
         let result: Result<Value, String> = async {
             let shot = (self.deps.capture)().await;
             if let Some(r) = restore {
@@ -483,13 +564,19 @@ impl ChatService {
             }
             let shot = shot?;
             let p = prompt.map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).unwrap_or_else(|| SCREENSHOT_PROMPT.to_string());
-            let system = self.system_prompt();
             let res = self.deps.llm.vision(std::slice::from_ref(&shot.base64), &p, Some(&system)).await.map_err(|e| e.message.clone())?;
-            let text = if res.text.is_empty() { t("(no description)") } else { res.text.clone() };
+            if self.state.lock().unwrap().epoch != version {
+                return Ok(Value::Null);
+            }
+            let shown = self.take_notes(&res.text, version);
+            let text = if shown.is_empty() { t("(no description)") } else { shown };
             self.push(None, "assistant", "screenshot", text);
             Ok(json!({ "text": res.text, "tokens": res.tokens, "dimensions": format!("{}x{}", shot.width, shot.height) }))
         }
         .await;
+        if self.state.lock().unwrap().epoch != version {
+            return result.map(|_| Value::Null);
+        }
         if let Err(e) = &result {
             self.push(None, "assistant", "error", e.clone());
         }
@@ -530,7 +617,7 @@ impl ChatService {
                 if Self::just_answered(&st, &next) || (held.is_none() && letter_count(&next) < AUTO_ANSWER_MIN_LETTERS) {
                     continue;
                 }
-                (next, mode == "questions")
+                (next, Reply::from_mode(&mode))
             };
             self.clone().answer_utterance(next.0, next.1).await;
         }
@@ -543,7 +630,7 @@ impl ChatService {
         }
     }
 
-    /// A user action wins over an undecided auto-answer check: cancelled, so it uses no tokens nobody sees.
+    /// A user action wins over an undecided auto-answer check: cancelled. The request was already read (its input tokens are spent), but the rest of the reply is never written.
     fn supersede_probe(&self) {
         if let Some(p) = self.state.lock().unwrap().probe.take() {
             p.superseded.store(true, Ordering::SeqCst);
@@ -551,29 +638,27 @@ impl ChatService {
         }
     }
 
-    async fn answer_utterance(self: Arc<Self>, text: String, may_decline: bool) {
-        let answer = "answer it directly: give the answer itself, ready to say out loud, never advice about how to answer";
+    async fn answer_utterance(self: Arc<Self>, text: String, how: Reply) {
+        let may_decline = how != Reply::Forced;
         // About a third of real utterances end without punctuation: some cut mid-sentence by a pause, most complete.
-        // A missed question is worse than a repeated answer, so the hint leans towards answering.
-        let unfinished = if sentence_end(&text) {
-            String::new()
-        } else {
-            format!(" It has no punctuation at the end, so the sentence may or may not be finished: if it already reads as a complete question or request, answer it; reply {SKIP_TOKEN} only if it clearly breaks off mid-sentence or asks nothing.")
-        };
-        let heard_note = "The user did not type the last message: it was just heard in the meeting.";
-        let rule = if may_decline {
-            format!("{heard_note} Decide whether the user now owes a reply that has not been given yet. If any part of this is a question, a request or a task for the user (in any language) that has not been answered above, {answer}; filler or waiting words around it change nothing. When it finishes a question that began just before it in the transcript, answer that whole question. Otherwise reply with exactly {SKIP_TOKEN} and nothing else: small talk or a plain statement; a sentence that clearly breaks off unfinished, because the rest is still being said; or words that only go with something you already answered above and ask nothing new (waiting, encouraging, acknowledging, an afterthought).{unfinished}")
-        } else {
-            format!("{heard_note} The user wants an answer to it: {answer}.")
+        let unfinished = matches!(how, Reply::Technical | Reply::All) && !sentence_end(&text);
+        let rule = match how {
+            Reply::Forced => "The user did not type the last message: it was just heard in the meeting. The user wants an answer to it: answer it directly: give the answer itself, ready to say out loud, never advice about how to answer.".to_string(),
+            Reply::Technical | Reply::All => {
+                let base = if how == Reply::Technical { rules::TECHNICAL } else { rules::ALL_QUESTIONS };
+                let base = format!("{base}\n\n{}", rules::SCREEN);
+                if unfinished { format!("{base}\n\n{}", rules::UNFINISHED) } else { base }
+            }
+            Reply::Pause => rules::EVERY_PAUSE.to_string(),
         };
         let ask = format!("Heard in the meeting: \"{text}\"");
-        self.state.lock().unwrap().checking_unfinished = may_decline && !unfinished.is_empty();
+        self.state.lock().unwrap().checking_unfinished = unfinished;
         let message = self.clone().reply(ask, Some(rule), "auto", Some(text.clone()), may_decline).await;
         let mut st = self.state.lock().unwrap();
         st.checking_unfinished = false;
         // Left unanswered and unfinished by the AI itself: held, to be checked again with whatever is heard next.
-        // Not when the user overrode the check or it failed, and not for ever.
-        st.fragment = if may_decline && st.model_skipped && !unfinished.is_empty() && st.parts < FRAGMENT_MAX_PARTS {
+        // Not when the user overrode the check or it failed, not a long piece of talk, and not for ever.
+        st.fragment = if unfinished && st.model_skipped && st.parts < FRAGMENT_MAX_PARTS && text.chars().count() <= FRAGMENT_HOLD_MAX_CHARS {
             Some(Fragment { text: text.clone(), at: now_ms(), parts: st.parts })
         } else {
             None
@@ -585,8 +670,23 @@ impl ChatService {
         }
     }
 
-    /// Become visible: show what was heard and mark chat busy. Refused if a user action took over.
-    fn commit(&self, probe: &Option<Arc<Probe>>, heard: &Option<String>) -> bool {
+    /// Takes the one place for a visible reply; false when another one is on its way. The check and the taking are one
+    /// step, so two requests starting together cannot both get it.
+    fn try_claim(&self) -> bool {
+        {
+            let mut st = self.state.lock().unwrap();
+            if st.busy {
+                return false;
+            }
+            st.busy = true;
+        }
+        self.events.emit("busy", &json!(true));
+        true
+    }
+
+    /// Become visible: show what was heard and mark chat busy. Refused if a user action took over, or if a reply is
+    /// already on its way (the check and the taking are one step).
+    fn commit(&self, probe: &Option<Arc<Probe>>, heard: &Option<String>, live: &Live) -> bool {
         {
             let mut st = self.state.lock().unwrap();
             if let Some(p) = probe {
@@ -595,22 +695,26 @@ impl ChatService {
                 }
                 st.probe = None;
             }
+            st.busy = true;
+            st.live = Some(live.clone());
         }
         if let Some(h) = heard {
             self.push(None, "user", "auto", h.clone());
         }
-        self.set_busy(true);
+        self.events.emit("busy", &json!(true));
         true
     }
 
     /// One LLM turn. For an auto-answer, `heard` is shown only once the reply commits to answering; with `gate`, the
     /// start of the stream is held back until it is clear whether the model answered or skipped.
     async fn reply(self: Arc<Self>, user_content: String, rule: Option<String>, kind: &str, heard: Option<String>, gate: bool) -> Option<ChatMessage> {
+        // Made before the state is locked: it reads the working copies, which live in the same state.
+        let (system, version) = self.system_prompt();
         let (messages, probe) = {
             let mut st = self.state.lock().unwrap();
             // send() has already shown the user's message; an auto-answer has not shown anything yet.
             let history = if heard.is_none() && !st.history.is_empty() { &st.history[..st.history.len() - 1] } else { &st.history[..] };
-            let mut messages = build_messages(&self.system_prompt(), history, &self.deps.session.transcript_text());
+            let mut messages = build_messages(&system, history, &self.deps.session.transcript_text());
             // What to do with this one request (an auto-answer's rule) is a rule, so it travels as one.
             messages.extend(rule.map(|r| Message::new("system", r)));
             messages.push(Message::new("user", user_content));
@@ -622,10 +726,12 @@ impl ChatService {
             (messages, probe)
         };
         let id = new_id();
-        // Per-reply stream state: (gate, committed, head).
-        let local = Arc::new(Mutex::new((if probe.is_some() { Gate::Wait } else { Gate::Answer }, false, String::new())));
-        if probe.is_none() && self.commit(&probe, &heard) {
-            local.lock().unwrap().1 = true;
+        let cancel = probe.as_ref().map(|p| p.cancel.clone()).unwrap_or_default();
+        let live = Live { id: id.clone(), kind: kind.to_string(), text: String::new(), cancel: cancel.clone() };
+        // Per-reply stream state.
+        let local = Arc::new(Mutex::new(Local { gate: if probe.is_some() { Gate::Wait } else { Gate::Answer }, committed: false, head: String::new(), tail: TailFilter::default() }));
+        if probe.is_none() && self.commit(&probe, &heard, &live) {
+            local.lock().unwrap().committed = true;
         }
         let on_chunk: OnChunk = {
             let me = self.clone();
@@ -633,38 +739,52 @@ impl ChatService {
             let probe = probe.clone();
             let heard = heard.clone();
             let id = id.clone();
+            let live = live.clone();
             Box::new(move |delta: &str| {
                 let mut l = local.lock().unwrap();
-                match l.0 {
+                match l.gate {
                     Gate::Skip => {}
                     Gate::Wait => {
-                        l.2.push_str(delta);
-                        let decision = gate_decision(&l.2);
+                        l.head.push_str(delta);
+                        let decision = gate_decision(&l.head);
                         if decision == Gate::Wait {
                             return;
                         }
-                        let committed = decision == Gate::Answer && me.commit(&probe, &heard);
-                        l.0 = if committed { Gate::Answer } else { Gate::Skip };
+                        let committed = decision == Gate::Answer && me.commit(&probe, &heard, &live);
+                        l.gate = if committed { Gate::Answer } else { Gate::Skip };
                         if committed {
-                            l.1 = true;
-                            me.events.emit("chunk", &json!({ "id": id, "text": l.2 }));
+                            l.committed = true;
+                            let head = l.head.clone();
+                            let shown = l.tail.feed(&head);
+                            if !shown.is_empty() {
+                                me.show_chunk(version, &id, &shown);
+                            }
                         }
                     }
-                    Gate::Answer => me.events.emit("chunk", &json!({ "id": id, "text": delta })),
+                    Gate::Answer => {
+                        let shown = l.tail.feed(delta);
+                        if !shown.is_empty() {
+                            me.show_chunk(version, &id, &shown);
+                        }
+                    }
                 }
             })
         };
         let task = if probe.is_some() { Task::Auto } else { Task::Answer };
-        let result = self.deps.llm.chat(messages, Some(on_chunk), task, probe.as_ref().map(|p| p.cancel.clone())).await;
+        let result = self.deps.llm.chat(messages, Some(on_chunk), task, Some(cancel)).await;
+        // The meeting ended (or a new one began) while this was being written: it was frozen as it stood.
+        if self.state.lock().unwrap().epoch != version {
+            return None;
+        }
         let superseded = probe.as_ref().map_or(false, |p| p.superseded.load(Ordering::SeqCst));
         let out = match result {
             Ok(res) => {
-                let outcome = local.lock().unwrap().0;
+                let outcome = local.lock().unwrap().gate;
                 let mut shown = true;
                 if outcome != Gate::Answer {
-                    let committed_now = outcome != Gate::Skip && gate_decision(&res.text) == Gate::Answer && self.commit(&probe, &heard);
+                    let committed_now = outcome != Gate::Skip && gate_decision(&res.text) == Gate::Answer && self.commit(&probe, &heard, &live);
                     if committed_now {
-                        local.lock().unwrap().1 = true;
+                        local.lock().unwrap().committed = true;
                     } else {
                         shown = false;
                     }
@@ -677,16 +797,27 @@ impl ChatService {
                     }
                     st.probe_failures = 0;
                     None
+                } else if probe.is_some() && res.text.contains(SKIP_TOKEN) {
+                    // It explained itself and only then asked to keep silent: what was streamed is taken back.
+                    crate::info!("auto-answer", "dropped a reply that ended with the skip marker");
+                    {
+                        let mut st = self.state.lock().unwrap();
+                        st.model_skipped = !superseded;
+                        st.probe_failures = 0;
+                    }
+                    self.events.emit("dropped", &json!({ "id": id }));
+                    None
                 } else {
                     if probe.is_some() {
                         self.state.lock().unwrap().probe_failures = 0;
                     }
-                    let text = if res.text.is_empty() { t("(empty reply)") } else { res.text };
+                    let shown = self.take_notes(&res.text, version);
+                    let text = if shown.is_empty() { t("(empty reply)") } else { shown };
                     Some(self.push(Some(id.clone()), "assistant", kind, text))
                 }
             }
             Err(err) => {
-                if local.lock().unwrap().1 {
+                if local.lock().unwrap().committed {
                     self.push(Some(id.clone()), "assistant", "error", err.message.clone());
                 } else {
                     crate::warn!("auto-answer", "failed: {}", err.message.clone());
@@ -705,7 +836,8 @@ impl ChatService {
                 }
             }
         }
-        if local.lock().unwrap().1 {
+        if local.lock().unwrap().committed {
+            self.state.lock().unwrap().live = None;
             self.set_busy(false);
         }
         out
@@ -744,8 +876,109 @@ impl ChatService {
         Self::reset_heard_locked(&mut self.state.lock().unwrap());
     }
 
-    fn system_prompt(&self) -> String {
-        compose_system_prompt(&self.deps.settings.active_prompt(), &self.deps.settings.answer_length(), &self.deps.settings.answer_style(), &self.deps.llm.language_instruction(None))
+    /// The system prompt, and the version of the copies it was made from.
+    fn system_prompt(&self) -> (String, u64) {
+        let prompt = self.deps.settings.active_prompt();
+        let (resume, vacancy, version) = self.work_texts(&prompt);
+        let text = compose_with_work(&prompt, &resume, &vacancy, &self.deps.settings.answer_length(), &self.deps.settings.answer_style(), &self.deps.llm.language_instruction(None));
+        (text, version)
+    }
+
+    /// The meeting's copies of the resume and the vacancy; made from the saved ones the first time they are needed.
+    fn work_texts(&self, prompt: &Prompt) -> (String, String, u64) {
+        let mut st = self.state.lock().unwrap();
+        let resume = st.work_resume.get_or_insert_with(|| prompt.resume.clone().unwrap_or_default().trim().to_string()).clone();
+        let vacancy = st.work_vacancy.get_or_insert_with(|| prompt.vacancy.clone().unwrap_or_default().trim().to_string()).clone();
+        (resume, vacancy, st.epoch)
+    }
+
+    /// A reply without the notes at its end; what the notes say goes into the working copies. The copies are read, changed
+    /// and put back in one go under the lock, so two replies finishing together cannot lose each other's lines.
+    /// `version` is the version of the copies the reply was made from: notes written against other copies are dropped,
+    /// their line numbers would point at the wrong lines.
+    fn take_notes(&self, reply: &str, version: u64) -> String {
+        let (shown, raw) = work_copy::split_tail(reply);
+        let Some(notes) = raw.as_deref().and_then(work_copy::parse_notes) else { return shown };
+        if notes.resume.is_empty() && notes.job.is_empty() {
+            return shown;
+        }
+        let prompt = self.deps.settings.active_prompt();
+        let (resume, vacancy) = {
+            let mut st = self.state.lock().unwrap();
+            if st.epoch != version {
+                crate::info!("chat", "notes dropped: the copies changed while the reply was written");
+                return shown;
+            }
+            let resume = st.work_resume.take().unwrap_or_else(|| prompt.resume.clone().unwrap_or_default().trim().to_string());
+            let vacancy = st.work_vacancy.take().unwrap_or_else(|| prompt.vacancy.clone().unwrap_or_default().trim().to_string());
+            let resume = if notes.resume.is_empty() { resume } else { work_copy::insert_lines(&resume, &notes.resume) };
+            let vacancy = if notes.job.is_empty() { vacancy } else { work_copy::insert_lines(&vacancy, &notes.job) };
+            st.work_resume = Some(resume.clone());
+            st.work_vacancy = Some(vacancy.clone());
+            (resume, vacancy)
+        };
+        crate::info!("chat", "notes: {} lines into the resume, {} into the vacancy", notes.resume.len(), notes.job.len());
+        self.events.emit("work", &json!({ "resume": resume, "vacancy": vacancy }));
+        shown
+    }
+
+    /// The copies of an interrupted meeting, back.
+    pub fn restore_work(&self, resume: Option<String>, vacancy: Option<String>) {
+        let mut st = self.state.lock().unwrap();
+        st.work_resume = resume;
+        st.work_vacancy = vacancy;
+        st.epoch += 1;
+    }
+
+    /// A new session: whatever is being written is stopped, and the chat and the copies of the resume and the vacancy
+    /// start again from nothing.
+    pub fn new_session(&self) {
+        self.freeze();
+        {
+            let mut st = self.state.lock().unwrap();
+            st.work_resume = None;
+            st.work_vacancy = None;
+            st.epoch += 1;
+        }
+        self.clear();
+    }
+
+    /// What is being written stops where it is and stays as it stood. Nothing is added to it, and nothing it says goes
+    /// into the copies.
+    pub fn freeze(&self) {
+        self.supersede_probe();
+        let live = {
+            let mut st = self.state.lock().unwrap();
+            st.epoch += 1;
+            st.live.take()
+        };
+        if let Some(l) = live {
+            l.cancel.cancel();
+            if !l.text.is_empty() {
+                self.push(Some(l.id), "assistant", &l.kind, l.text);
+            }
+        }
+        self.set_busy(false);
+    }
+
+    /// A piece of the reply that is being written, to the screen and into what is on screen so far.
+    fn show_chunk(&self, epoch: u64, id: &str, text: &str) {
+        {
+            let mut st = self.state.lock().unwrap();
+            if st.epoch != epoch {
+                return;
+            }
+            if let Some(l) = st.live.as_mut() {
+                l.text.push_str(text);
+            }
+        }
+        self.events.emit("chunk", &json!({ "id": id, "text": text }));
+    }
+
+    /// The copies as they are now: None when they were never needed.
+    pub fn work_copies(&self) -> (Option<String>, Option<String>) {
+        let st = self.state.lock().unwrap();
+        (st.work_resume.clone(), st.work_vacancy.clone())
     }
 
     fn push(&self, id: Option<String>, role: &str, kind: &str, text: String) -> ChatMessage {

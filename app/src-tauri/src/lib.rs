@@ -9,6 +9,9 @@ pub mod chat;
 pub mod claude_code;
 pub mod draft;
 pub mod eleven;
+#[cfg(feature = "eval")]
+mod chat_eval;
+#[cfg(feature = "eval")]
 mod chat_sim;
 pub mod events;
 pub mod i18n;
@@ -20,6 +23,7 @@ pub mod meetings;
 pub mod own_key;
 pub mod refine_queue;
 pub mod reports;
+pub mod rules;
 pub mod screen_capture;
 pub mod secret_box;
 pub mod session;
@@ -30,8 +34,7 @@ pub mod suggestions;
 pub mod transcript_files;
 pub mod transcription;
 pub mod windows;
-mod asr_spike;
-mod audio_spike;
+pub mod work_copy;
 
 use serde_json::Value;
 use std::sync::Arc;
@@ -70,21 +73,29 @@ async fn ipc_invoke(window: WebviewWindow, channel: String, args: Vec<Value>) ->
 }
 
 fn dev_tool(args: &[String]) -> bool {
-    let run = |r: Result<(), String>, what: &str| {
-        if let Err(e) = r {
-            eprintln!("{what} failed: {e}");
-            std::process::exit(1);
-        }
-    };
     match args.get(1).map(String::as_str) {
         // The same executable is also the speech worker (asr/mod.rs).
         Some("--asr-worker") => asr::worker_main(),
-        Some("--audio-spike") => run(audio_spike::run(&args[2..]), "audio spike"),
-        Some("--chat-sim") => run(chat_sim::run(&args[2..]), "chat simulator"),
-        Some("--asr-spike") => run(asr_spike::run(&args[2..]), "asr spike"),
+        #[cfg(feature = "eval")]
+        Some("--chat-sim") => {
+            if let Err(e) = chat_sim::run(&args[2..]) {
+                eprintln!("chat simulator failed: {e}");
+                std::process::exit(1);
+            }
+        }
         _ => return false,
     }
     true
+}
+
+/// The entry point of the `chat-eval` dev tool (src/bin/chat-eval.rs).
+#[cfg(feature = "eval")]
+pub fn chat_eval_main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Err(e) = chat_eval::run(&args) {
+        eprintln!("chat eval failed: {e}");
+        std::process::exit(1);
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

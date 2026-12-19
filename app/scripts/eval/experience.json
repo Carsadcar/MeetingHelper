@@ -1,0 +1,44 @@
+{
+ "scenarios": [
+  {
+   "name": "general-experience",
+   "steps": [
+    {
+     "who": "them",
+     "text": "Підкажи, будь ласка, з чим ти працював найближче, а з чим трошки менше?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Tell me about your experience in a few words.",
+     "cat": "about"
+    },
+    {
+     "who": "them",
+     "text": "What would you say is your strongest area?",
+     "cat": "tech"
+    }
+   ]
+  },
+  {
+   "name": "sizes",
+   "steps": [
+    {
+     "who": "them",
+     "text": "Have you worked with containers and process isolation?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Which trusted execution environments have you used?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Describe one component that you built yourself.",
+     "cat": "tech"
+    }
+   ]
+  }
+ ]
+}

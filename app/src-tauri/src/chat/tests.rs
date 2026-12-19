@@ -522,7 +522,8 @@ async fn a_check_overridden_by_answer_now_is_cancelled_not_left_running() {
     let pressed = h.answer_last();
     tick().await;
     assert!(cancel0.is_cancelled());
-    assert!(h.llm.calls.lock().unwrap()[1].cancel.is_none(), "the visible answer is not cancelled this way");
+    let cancel1 = h.llm.calls.lock().unwrap()[1].cancel.clone().expect("a visible answer can be stopped when the meeting ends");
+    assert!(!cancel1.is_cancelled(), "the visible answer is not cancelled by the check it replaced");
     assert_eq!(h.llm.calls.lock().unwrap()[1].task, Task::Answer);
     h.fail(0, aborted());
     h.finish(1, "**Kafka is a log.**");
@@ -643,7 +644,7 @@ fn compose_system_prompt_adds_notes_layout_length_and_language() {
     let spoken = compose_system_prompt(&default_prompt(), "short", "spoken", "L");
     assert!(spoken.contains("reads aloud word for word") && spoken.contains("2 or 3 sentences") && !spoken.contains("Stop after the catch points"));
     let both = compose_system_prompt(&default_prompt(), "auto", "both", "L");
-    assert!(both.contains("catch points") && both.contains("a line with only ---"));
+    assert!(both.contains("at a glance") && both.contains("a line with only ---"));
 
     let mut p = default_prompt();
     p.notes = Some("I am a data engineer at Acme.".into());
@@ -651,7 +652,8 @@ fn compose_system_prompt_adds_notes_layout_length_and_language() {
     p.vacancy = Some("Firmware engineer.".into());
     let out = compose_system_prompt(&p, "short", "points", "Respond in English.");
     assert!(out.starts_with(&default_prompt().content));
-    assert!(out.contains("their resume. Use it whenever relevant:\nTen years of Rust.") && out.contains("to what it asks for:\nFirmware engineer.") && out.contains("I am a data engineer at Acme."));
+    // The resume and the vacancy go in as the meeting's copies, with numbered lines.
+    assert!(out.contains("1| Ten years of Rust.") && out.contains("1| Firmware engineer.") && out.contains("I am a data engineer at Acme."));
     assert!(out.contains(&SHARED.answer_format));
     assert!(out.contains("Stop after the catch points."));
     assert!(out.ends_with("Respond in English."));
@@ -669,4 +671,134 @@ fn gate_decision_waits_skips_and_answers() {
     for s in ["Kafka is a distributed log", "Kafka — это распределённый лог", "[1] first point", "**Kafka is a distributed log.**"] {
         assert_eq!(gate_decision(s), Gate::Answer, "{s:?}");
     }
+}
+
+#[tokio::test]
+async fn a_reply_that_explains_itself_before_the_skip_marker_is_taken_back() {
+    let h = setup("questions");
+    let dropped = Arc::new(AtomicBool::new(false));
+    let d = dropped.clone();
+    h.chat.events.on("dropped", move |_| d.store(true, Ordering::SeqCst));
+    h.hear("You mean functor.");
+    tick().await;
+    h.finish_last("This only confirms the answer. [no-answer]");
+    tick().await;
+    assert!(dropped.load(Ordering::SeqCst));
+    assert!(h.answers().is_empty());
+}
+
+#[tokio::test]
+async fn each_mode_sends_its_own_rule() {
+    for (mode, phrase) in [("technical", "takes professional substance to answer"), ("questions", "write an answer only when all three are true"), ("always", "the user wants something to say to it")] {
+        let h = setup(mode);
+        h.hear("Tell me about the system you built.");
+        tick().await;
+        assert!(h.ask(0).contains(phrase), "{mode}: {}", h.ask(0));
+    }
+}
+
+#[tokio::test]
+async fn every_pause_can_stay_silent_when_an_earlier_answer_covers_it() {
+    let h = setup("always");
+    h.hear("So how would you isolate a process?");
+    tick().await;
+    h.finish(0, SKIP_TOKEN);
+    tick().await;
+    assert!(h.answers().is_empty());
+}
+
+#[tokio::test]
+async fn the_notes_after_an_answer_go_into_the_copies_and_not_onto_the_screen() {
+    let h = setup("questions");
+    h.hear("Tell me about yourself.");
+    tick().await;
+    h.hear("What did you build at your last job?");
+    tick().await;
+    h.finish(0, "**I am a C++ engineer.**\n\n<<notes>>{\"resume\":[{\"line\":0,\"text\":\"5 years of C++\"}]}");
+    tick().await;
+    assert_eq!(h.answers()[0].text, "**I am a C++ engineer.**");
+    assert_eq!(h.chat.work_copies().0.as_deref(), Some("5 years of C++"));
+    // The next request reads the copy, with its lines numbered.
+    assert_eq!(h.calls(), 2);
+    assert!(h.llm.calls.lock().unwrap()[1].messages[0].content.contains("1| 5 years of C++"));
+    // A new meeting starts again from the saved resume.
+    h.chat.new_session();
+    assert_eq!(h.chat.work_copies(), (None, None));
+}
+
+#[tokio::test]
+async fn a_long_piece_of_talk_left_unanswered_is_not_held_as_half_a_question() {
+    let h = setup("questions");
+    h.hear(&"and then the team will grow ".repeat(12));
+    tick().await;
+    h.finish(0, SKIP_TOKEN);
+    tick().await;
+    h.hear("Do you know Rust well?");
+    tick().await;
+    assert_eq!(h.calls(), 2);
+    assert_eq!(h.heard(1), "Do you know Rust well?");
+}
+
+#[tokio::test]
+async fn an_answer_still_being_written_when_the_meeting_ends_is_frozen_where_it_stands() {
+    let h = setup("questions");
+    h.hear("Tell me about yourself.");
+    tick().await;
+    // Part of the answer is on screen, then the meeting ends.
+    let mut f = h.llm.calls.lock().unwrap()[0].on_chunk.take().unwrap();
+    f("**I am a C++ engineer.** I built a");
+    h.chat.freeze();
+    tick().await;
+    let kept = h.answers();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].text, "**I am a C++ engineer.** I built a");
+    assert!(!h.chat.is_busy());
+    assert!(h.llm.calls.lock().unwrap()[0].cancel.as_ref().unwrap().is_cancelled(), "the model is told to stop");
+    // What still arrives is not added, and its notes go nowhere.
+    h.finish(0, "**I am a C++ engineer.** I built a whole platform.\n\n<<notes>>{\"resume\":[{\"line\":0,\"text\":\"5 years of C++\"}]}");
+    tick().await;
+    assert_eq!(h.answers().len(), 1);
+    assert_eq!(h.chat.work_copies(), (Some(String::new()), Some(String::new())), "the copies stay as they were");
+}
+
+#[tokio::test]
+async fn a_check_that_has_not_decided_is_cancelled_when_the_meeting_ends() {
+    let h = setup("questions");
+    h.hear("So how would you design a cache?");
+    tick().await;
+    h.chat.freeze();
+    h.finish(0, "**A write-through cache.**");
+    tick().await;
+    assert!(h.answers().is_empty(), "nothing appears after the meeting");
+}
+
+#[tokio::test]
+async fn a_new_session_starts_with_an_empty_chat_and_stops_what_is_being_written() {
+    let h = setup("questions");
+    h.hear("Tell me about yourself.");
+    tick().await;
+    h.finish(0, "**I am an engineer.**");
+    tick().await;
+    assert_eq!(h.chat.history().len(), 2);
+    h.hear("What did you build?");
+    tick().await;
+    let mut f = h.llm.calls.lock().unwrap()[1].on_chunk.take().unwrap();
+    f("**I built a");
+    h.chat.new_session();
+    assert!(h.chat.history().is_empty());
+    assert!(!h.chat.is_busy());
+    h.finish(1, "**I built a platform.**");
+    tick().await;
+    assert!(h.chat.history().is_empty(), "what was still coming is not added to the new session");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn only_one_request_can_start_at_a_time() {
+    let h = setup("off");
+    for i in 0..8 {
+        let chat = h.chat.clone();
+        tokio::spawn(async move { chat.send(format!("question {i}"), None).await });
+    }
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert_eq!(h.calls(), 1, "the others wait for the first to finish");
 }

@@ -1,4 +1,6 @@
 node_modules/
+# Real interview transcripts and eval results: private.
+/Data/
 dist/
 dist-electron/
 release/

@@ -45,6 +45,10 @@ pub struct App {
     draft: Arc<crate::draft::Draft>,
     /// The interrupted meeting found at startup, until the user continues or discards it.
     saved: Mutex<Option<crate::draft::Saved>>,
+    /// Something changed in the session since it was saved (or it never was).
+    dirty: AtomicBool,
+    /// A session from the last run came back at startup.
+    restored: AtomicBool,
     audio: Mutex<Option<AudioCapture>>,
     /// The part of the screen the next capture takes (chosen in the area overlay); the whole screen when None.
     region: Arc<Mutex<Option<crate::screen_capture::Region>>>,
@@ -129,9 +133,11 @@ impl App {
         handle.manage(windows.clone());
 
         let last_transcript: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
+        // The chat is made after the session, which needs it when a meeting ends (the chat and the copies are saved with the transcript).
+        let chat_slot: Arc<Mutex<Option<Arc<ChatService>>>> = Arc::default();
         let session = {
+            let slot_f = chat_slot.clone();
             let autosave_f = autosave.clone();
-            let autosave_d = autosave.clone();
             let last = last_transcript.clone();
             RecordingSession::new(SessionDeps {
                 settings: settings.clone(),
@@ -139,14 +145,22 @@ impl App {
                 reports: Some(reports.clone()),
                 asr_model: Some(asr_model.clone()),
                 refine: Some(refine.clone()),
-                on_finished: Some(Arc::new(move |m| match autosave_f.finish(m) {
-                    Ok(path) => {
-                        crate::info!("session", "transcript saved to {}", path.display());
-                        *last.lock().unwrap() = Some(path);
+                on_finished: Some(Arc::new(move |m| {
+                    match autosave_f.finish(m) {
+                        Ok(path) => {
+                            crate::info!("session", "transcript saved to {}", path.display());
+                            *last.lock().unwrap() = Some(path);
+                        }
+                        Err(e) => crate::warn!("session", "could not save the transcript file: {e}"),
                     }
-                    Err(e) => crate::warn!("session", "could not save the transcript file: {e}"),
+                    let chat = slot_f.lock().unwrap().clone();
+                    if let Some(chat) = chat {
+                        let (resume, vacancy) = chat.work_copies();
+                        if let Err(e) = crate::transcript_files::write_side_files(&autosave_f.dir, m.start_time, &chat.history(), resume.as_deref(), vacancy.as_deref()) {
+                            crate::warn!("session", "could not save the chat and the copies: {e}");
+                        }
+                    }
                 })),
-                on_discarded: Some(Arc::new(move || autosave_d.discard())),
                 create_socket: None,
             })
         };
@@ -179,6 +193,7 @@ impl App {
                 can_auto_answer: Some(Arc::new(move || keyed.get().own_key.is_some())),
             })
         };
+        *chat_slot.lock().unwrap() = Some(chat.clone());
         let suggestions = SuggestionService::new(settings.clone(), llm.clone(), session.clone(), chat.clone());
         let own_key = Arc::new(OwnKeyService::new(settings.clone()));
 
@@ -199,6 +214,8 @@ impl App {
             autosave,
             draft,
             saved: Mutex::new(saved),
+            dirty: AtomicBool::new(false),
+            restored: AtomicBool::new(false),
             audio: Mutex::new(None),
             region,
             last_transcript: last_transcript.clone(),
@@ -206,6 +223,7 @@ impl App {
             last_shortcuts: Mutex::new(String::new()),
         });
         app.wire_events();
+        app.restore_session();
         app.apply_settings();
         {
             let a = Arc::downgrade(&app);
@@ -384,25 +402,19 @@ impl App {
             let Some(a) = me.upgrade() else { return };
             a.fit_panel();
             if state["status"] == "idle" {
-                a.suggestions.reset();
-                a.chat.reset_heard();
                 a.stop_audio();
             } else {
                 a.windows.ensure("chat");
             }
             a.windows.broadcast("session:state", state.clone());
         });
-        // The meeting in progress goes to disk as it happens (draft.rs).
+        // The session goes to disk as it happens (draft.rs); listening gives it its start time.
         let me = Arc::downgrade(self);
         self.session.events.on("state", move |state| {
             let Some(a) = me.upgrade() else { return };
-            if state["status"] == "recording" && !a.draft.is_open() {
-                // Starting a new meeting instead of continuing the saved one gives that one up.
-                if a.saved.lock().unwrap().take().is_some() {
-                    a.windows.broadcast("draft:changed", Value::Null);
-                }
-                if let Err(e) = a.draft.begin(a.session.started_at().unwrap_or(0.0), &a.session.segments(), &a.chat.history()) {
-                    crate::warn!("draft", "could not save: {e}");
+            if state["status"] == "recording" {
+                if let Some(at) = a.session.started_at() {
+                    a.draft.started(at);
                 }
             }
         });
@@ -412,13 +424,28 @@ impl App {
             if let Ok(segment) = serde_json::from_value(s.clone()) {
                 a.draft.segment(segment);
             }
+            a.dirty.store(true, Ordering::SeqCst);
             // The text file in Documents is brought up to date at once too, not only every minute.
             if let Err(e) = a.autosave.save() {
                 crate::warn!("session", "could not save the transcript so far: {e}");
             }
         });
-        let draft = self.draft.clone();
-        self.session.events.on("ended", move |_| draft.end());
+        // The suggestions rail goes to the draft whenever it changes (a restart brings it back).
+        let me = Arc::downgrade(self);
+        self.suggestions.events.on("state", move |_| {
+            if let Some(a) = me.upgrade() {
+                a.draft.suggestions(a.suggestions.snapshot());
+            }
+        });
+        // Anything in the chat or the copies is a change to what was saved.
+        for event in ["message", "cleared", "work"] {
+            let me = Arc::downgrade(self);
+            self.chat.events.on(event, move |_| {
+                if let Some(a) = me.upgrade() {
+                    a.dirty.store(true, Ordering::SeqCst);
+                }
+            });
+        }
         let draft = self.draft.clone();
         self.chat.events.on("message", move |m| {
             if let Ok(message) = serde_json::from_value(m.clone()) {
@@ -427,6 +454,8 @@ impl App {
         });
         let draft = self.draft.clone();
         self.chat.events.on("cleared", move |_| draft.cleared());
+        let draft = self.draft.clone();
+        self.chat.events.on("work", move |w| draft.work(w["resume"].as_str().map(String::from), w["vacancy"].as_str().map(String::from)));
         let w1 = w.clone();
         self.session.events.on("transcript", move |e| w1.broadcast("session:transcript", e.clone()));
         let me = Arc::downgrade(self);
@@ -447,6 +476,8 @@ impl App {
         self.chat.events.on("auto-answer", move |_| w4.show_panel("answers", true));
         let w5 = w.clone();
         self.chat.events.on("chunk", move |c| w5.send("chat", "chat:chunk", c.clone()));
+        let dropped = self.windows.clone();
+        self.chat.events.on("dropped", move |d| dropped.broadcast("chat:dropped", d.clone()));
         let w6 = w.clone();
         self.chat.events.on("busy", move |b| w6.broadcast("chat:busy", b.clone()));
         let shots = w.clone();
@@ -527,7 +558,7 @@ impl App {
         self.windows.send("chat", "ownkey:open", Value::Null);
     }
 
-    /// Quitting mid-session saves it like Finish: the meeting and its .txt now, the report on the next start.
+    /// Quitting saves nothing by itself: the session is on disk (draft.rs) and comes back at the next start.
     pub fn quit(self: &Arc<Self>) {
         crate::info!("app", "quitting");
         self.windows.set_quitting();
@@ -535,11 +566,6 @@ impl App {
         let me = self.clone();
         tauri::async_runtime::spawn(async move {
             me.stop_audio();
-            if std::env::var("IGPT_SMOKE").is_ok() {
-                me.session.cancel();
-            } else {
-                me.session.finish().await;
-            }
             me.handle.exit(0);
         });
     }
@@ -550,32 +576,64 @@ impl App {
         }
     }
 
-    pub fn interrupted(&self) -> bool {
-        self.saved.lock().unwrap().is_some()
-    }
-
-    /// What the panel offers to continue: when it started and how much there is.
-    fn draft_state(&self) -> Value {
-        self.saved.lock().unwrap().as_ref().map_or(Value::Null, |s| json!({ "startedAt": s.started_at, "lines": s.segments.len(), "messages": s.chat.len() }))
-    }
-
-    async fn resume_draft(&self) -> Result<Value, String> {
-        let Some(saved) = self.saved.lock().unwrap().take() else { return Ok(Value::Null) };
-        self.windows.broadcast("draft:changed", Value::Null);
-        self.chat.restore(saved.chat.clone());
-        match self.session.resume_saved(saved.started_at, saved.segments.clone()).await {
-            Ok(state) => {
-                if let Some(meeting) = self.session.draft() {
-                    self.autosave.adopt(&meeting);
-                }
-                Ok(state)
+    /// The session the app had open comes back at startup as it was, not listening: the chat, the copies, what was said.
+    fn restore_session(&self) {
+        let saved = self.saved.lock().unwrap().take();
+        let Some(s) = saved else {
+            if let Err(e) = self.draft.begin(0.0, &[], &[], &(None, None)) {
+                crate::warn!("draft", "could not start: {e}");
             }
-            Err(e) => {
-                *self.saved.lock().unwrap() = Some(saved);
-                self.windows.broadcast("draft:changed", self.draft_state());
-                Err(e)
-            }
+            return;
+        };
+        self.chat.restore(s.chat.clone());
+        self.chat.restore_work(s.resume.clone(), s.vacancy.clone());
+        self.session.restore(s.started_at, s.segments.clone(), s.meeting_id.clone());
+        if let Some(meeting) = self.session.current_meeting() {
+            self.autosave.adopt(&meeting);
         }
+        if let Err(e) = self.draft.begin(s.started_at, &s.segments, &s.chat, &self.chat.work_copies()) {
+            crate::warn!("draft", "could not save: {e}");
+        }
+        if let Some(v) = &s.suggestions {
+            self.suggestions.restore(v);
+            self.draft.suggestions(self.suggestions.snapshot());
+        }
+        if let (Some(id), false) = (&s.meeting_id, s.dirty) {
+            self.draft.saved(id);
+        }
+        self.dirty.store(s.dirty || s.meeting_id.is_none(), Ordering::SeqCst);
+        self.restored.store(true, Ordering::SeqCst);
+    }
+
+    /// A session came back from the last run.
+    pub fn interrupted(&self) -> bool {
+        self.restored.load(Ordering::SeqCst)
+    }
+
+    fn has_content(&self) -> bool {
+        !self.session.segments().is_empty() || !self.chat.history().is_empty()
+    }
+
+    /// Saves the session (the meeting, its text file, the chat and the copies); the report only when asked for.
+    async fn save_session(&self, report: bool) -> Option<crate::meetings::Meeting> {
+        let meeting = self.session.save(report).await?;
+        self.draft.saved(&meeting.id);
+        self.dirty.store(false, Ordering::SeqCst);
+        Some(meeting)
+    }
+
+    /// A new session: listening stops, and the chat, the transcript, the suggestions and the copies start empty. The draft
+    /// file starts again too. Saving what was there is up to the user (the window asks).
+    fn new_session(&self) {
+        self.session.new_session();
+        self.chat.new_session();
+        self.suggestions.reset();
+        self.autosave.reset();
+        if let Err(e) = self.draft.begin(0.0, &[], &[], &(None, None)) {
+            crate::warn!("draft", "could not start: {e}");
+        }
+        self.dirty.store(false, Ordering::SeqCst);
+        self.windows.broadcast("session:reset", Value::Null);
     }
 
     /// The renderer's `window.api.invoke(channel, ...args)`.
@@ -668,8 +726,14 @@ impl App {
             "session:start" => self.session.start().await,
             "session:pause" => Ok(self.session.pause()),
             "session:resume" => Ok(self.session.resume()),
-            "session:finish" => Ok(serde_json::to_value(self.session.finish().await).unwrap_or(Value::Null)),
-            "session:cancel" => Ok(self.session.cancel()),
+            "session:stop" => Ok(self.session.stop()),
+            "session:save" => Ok(serde_json::to_value(self.save_session(arg(0).as_bool().unwrap_or(false)).await).unwrap_or(Value::Null)),
+            "session:new" => {
+                self.new_session();
+                ok
+            }
+            "session:dirty" => Ok(json!({ "hasContent": self.has_content(), "dirty": self.dirty.load(Ordering::SeqCst) })),
+            "session:lines" => Ok(serde_json::to_value(self.session.segments()).unwrap_or(json!([]))),
             "session:audio" => ok, // the Rust app captures audio itself (audio:start)
             "session:transcript" => Ok(json!(self.session.transcript())),
             "session:last-utterance" => Ok(serde_json::to_value(self.session.last()).unwrap_or(Value::Null)),
@@ -759,15 +823,6 @@ impl App {
             }
             "chat:image" => {
                 self.chat.attach(s(0));
-                ok
-            }
-            "draft:state" => Ok(self.draft_state()),
-            "draft:resume" => self.resume_draft().await,
-            "draft:discard" => {
-                if self.saved.lock().unwrap().take().is_some() {
-                    self.draft.end();
-                    self.windows.broadcast("draft:changed", Value::Null);
-                }
                 ok
             }
             "resume:read" => Ok(json!(self.llm.read_pdf(&s(0)).await.map_err(|e| e.message)?)),

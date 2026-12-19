@@ -87,7 +87,7 @@ pub fn start(app: Arc<App>) {
                         report["utterances"] = json!(heard.lock().unwrap().clone());
                         report["transcript"] = json!(app.session.transcript());
                         // Discard: the smoke run leaves no meeting and no transcript file behind.
-                        app.session.cancel();
+                        app.session.new_session();
                     }
                     Err(e) => report["listenError"] = json!(e),
                 }

@@ -78,8 +78,14 @@ export function useLiveTranscript(session: SessionState): { lines: TranscriptLin
   const [interim, setInterim] = useState<Interim>({})
 
   useEffect(() => {
-    void api.invoke("session:transcript").then((t) => setLines(t ? [{ text: t, speaker: null, channel: null }] : []))
+    // A session that came back at startup has lines already.
+    void api.invoke("session:lines").then((l) => setLines(l.map((x) => ({ text: x.text, speaker: x.speaker ?? null, channel: x.channel ?? null }))))
   }, [])
+  // A new session starts with an empty transcript; a finished or stopped one stays on screen until then.
+  useEvent("session:reset", () => {
+    setLines([])
+    setInterim({})
+  })
   useEvent("session:transcript", (e) => {
     const side = e.channel ?? "other"
     if (e.isFinal) {
@@ -90,11 +96,9 @@ export function useLiveTranscript(session: SessionState): { lines: TranscriptLin
       setInterim((cur) => ({ ...cur, [side]: e.text }))
     }
   })
+  // The words still being said go when listening stops; the lines stay.
   useEffect(() => {
-    if (session.status === "idle") {
-      setLines([])
-      setInterim({})
-    }
+    if (session.status === "idle") setInterim({})
   }, [session.status])
   return { lines, interim }
 }

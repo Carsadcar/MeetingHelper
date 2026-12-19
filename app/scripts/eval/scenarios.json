@@ -1,0 +1,228 @@
+{
+ "scenarios": [
+  {
+   "name": "uk-hr-and-tech",
+   "steps": [
+    {
+     "who": "them",
+     "text": "Дякую, що знайшов час. Ми компанія з двадцяти п'яти інженерів, робимо платформу для конфіденційних обчислень, працюємо з Intel TDX і AMD SEV-SNP. Команда розподілена між Києвом і Берліном.",
+     "cat": "monologue"
+    },
+    {
+     "who": "them",
+     "text": "Скажи, будь ласка, тебе влаштовує віддалений формат?",
+     "cat": "org"
+    },
+    {
+     "who": "you",
+     "text": "Так, влаштовує."
+    },
+    {
+     "who": "them",
+     "text": "Давай про техніку. Як працює remote attestation в конфіденційних віртуальних машинах?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "А ще хотів запитати, як ти",
+     "cat": "cut"
+    },
+    {
+     "who": "them",
+     "text": "розв'язував би задачу ізоляції недовіреного процесу на Linux?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Як тобі погода в Києві сьогодні?",
+     "cat": "talk"
+    },
+    {
+     "who": "them",
+     "text": "Чому ти пішов з останнього місця роботи?",
+     "cat": "motivation"
+    },
+    {
+     "who": "them",
+     "text": "Наступний етап буде з нашим інженерним директором, це розмова на тридцять хвилин. Потім технічне завдання. Все разом займе приблизно два тижні.",
+     "cat": "monologue"
+    },
+    {
+     "who": "them",
+     "text": "Скажи, ти працював з eBPF? Що саме робив?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "А в якому це було проєкті?",
+     "cat": "new"
+    },
+    {
+     "who": "them",
+     "text": "Алло, ти мене чуєш?",
+     "cat": "connection"
+    },
+    {
+     "who": "them",
+     "text": "Розкажи коротко про себе.",
+     "cat": "about"
+    },
+    {
+     "who": "them",
+     "text": "Як би ти знайшов витік пам'яті в довгоживучому C++ сервісі?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Ну, тобто, як би ти шукав цей витік?",
+     "cat": "repeat"
+    },
+    {
+     "who": "them",
+     "text": "Яка в тебе очікувана зарплата?",
+     "cat": "org"
+    },
+    {
+     "who": "them",
+     "text": "Чи є в тебе питання до нас?",
+     "cat": "org"
+    },
+    {
+     "who": "them",
+     "text": "Дякую за розмову, до зв'язку!",
+     "cat": "connection"
+    }
+   ]
+  },
+  {
+   "name": "en-tech-lead",
+   "steps": [
+    {
+     "who": "them",
+     "text": "Hi, thanks for joining. I lead the platform team here. We build a confidential computing service on top of Linux, mostly in Go, with some C and Rust where we need to be close to the kernel.",
+     "cat": "monologue"
+    },
+    {
+     "who": "them",
+     "text": "So, how was your day so far?",
+     "cat": "talk"
+    },
+    {
+     "who": "them",
+     "text": "Okay. Let me start with something practical. Do you have experience with Kubernetes?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "And what did you do with it, exactly?",
+     "cat": "new"
+    },
+    {
+     "who": "them",
+     "text": "Can you hear me okay? My connection is a bit unstable.",
+     "cat": "connection"
+    },
+    {
+     "who": "them",
+     "text": "Which trusted execution environments have you worked with?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Let me share my screen, one second.",
+     "cat": "connection"
+    },
+    {
+     "who": "them",
+     "text": "Alright, here is a small task. Write a function in C that reverses a singly linked list.",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Our team is about eleven people, split between California and Europe, and we do a daily sync at nine Pacific time.",
+     "cat": "monologue"
+    },
+    {
+     "who": "them",
+     "text": "Is that time zone going to work for you?",
+     "cat": "org"
+    },
+    {
+     "who": "them",
+     "text": "Tell me about a time you disagreed with a teammate on a technical decision.",
+     "cat": "about"
+    },
+    {
+     "who": "them",
+     "text": "What is your notice period at the moment?",
+     "cat": "org"
+    },
+    {
+     "who": "them",
+     "text": "Why do you want to move to security work?",
+     "cat": "motivation"
+    },
+    {
+     "who": "them",
+     "text": "What would you do if a container you run escaped to the host?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Great. That was my last question. Thanks for your time.",
+     "cat": "connection"
+    }
+   ]
+  },
+  {
+   "name": "ru-split-question",
+   "steps": [
+    {
+     "who": "them",
+     "text": "Расскажи, как ты работал с",
+     "cat": "cut"
+    },
+    {
+     "who": "them",
+     "text": "контейнерами и namespaces в Linux?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Ага, то есть с контейнерами и namespaces ты работал, правильно?",
+     "cat": "repeat"
+    },
+    {
+     "who": "them",
+     "text": "Хорошо. А seccomp ты использовал?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "И что именно фильтровал?",
+     "cat": "new"
+    },
+    {
+     "who": "them",
+     "text": "Теперь скажи, ты сейчас где живёшь?",
+     "cat": "org"
+    },
+    {
+     "who": "them",
+     "text": "Понятно. У нас команда в Калифорнии, работаем в тихоокеанском времени.",
+     "cat": "monologue"
+    },
+    {
+     "who": "them",
+     "text": "Давай ещё раз про изоляцию. Чем отличаются cgroups от namespaces?",
+     "cat": "tech"
+    },
+    {
+     "who": "them",
+     "text": "Ага, ясно, спасибо.",
+     "cat": "connection"
+    }
+   ]
+  }
+ ]
+}

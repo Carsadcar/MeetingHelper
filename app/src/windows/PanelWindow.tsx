@@ -16,7 +16,6 @@ import {
   type AutoAnswerMode,
   type ChatChunk,
   type ClaudeStatus,
-  type DraftState,
   type ChatMessage,
   type LanguageCode,
   type OwnKeyView,
@@ -102,17 +101,22 @@ export function PanelWindow() {
               </Button>
             )}
             {tab === "answers" ? (
-              <button
-                type="button"
-                onClick={() => update({ autoAnswer: handsFree ? "off" : "questions" })}
-                title={handsFree ? t("Questions heard in the meeting are answered automatically. Click to turn off.") : t("Click to answer questions from the meeting automatically.")}
+              <select
+                value={settings?.autoAnswer ?? "off"}
+                onChange={(e) => void update({ autoAnswer: e.target.value as AutoAnswerMode })}
+                title={t("Auto-answer")}
+                aria-label={t("Auto-answer")}
                 className={cn(
-                  "h-6 rounded-full px-2 text-[11px] font-medium transition-colors",
-                  handsFree ? "bg-sky-500/80 text-white hover:bg-sky-400/80" : "text-white/55 hover:bg-white/10 hover:text-white"
+                  "h-6 cursor-pointer rounded-full border-0 px-2 text-[11px] font-medium outline-none transition-colors",
+                  handsFree ? "bg-sky-500/80 text-white hover:bg-sky-400/80" : "bg-transparent text-white/55 hover:bg-white/10 hover:text-white"
                 )}
               >
-                {handsFree ? t("Auto-answer on") : t("Auto-answer off")}
-              </button>
+                {(Object.keys(AUTO_ANSWER_LABELS) as AutoAnswerMode[]).map((m) => (
+                  <option key={m} value={m} className="bg-neutral-900 text-white">
+                    {m === "off" ? t("Auto-answer off") : t(AUTO_ANSWER_LABELS[m])}
+                  </option>
+                ))}
+              </select>
             ) : tab === "transcript" ? (
               <Levels levels={capture.levels} />
             ) : null}
@@ -128,7 +132,6 @@ export function PanelWindow() {
             </span>
           </div>
         )}
-        <Interrupted />
         <div className="flex min-h-0 flex-1">
           {rail && <Suggestions state={suggestions} onOff={() => void update({ suggestions: false })} />}
           <div className="flex min-w-0 flex-1 flex-col">
@@ -194,42 +197,6 @@ function useDragToolbar() {
     onPointerUp: end,
     onPointerCancel: end
   }
-}
-
-/** Offered after a crash or a power cut: the meeting goes on with its transcript and chat. */
-function Interrupted() {
-  const [draft, setDraft] = useState<DraftState | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    void api.invoke("draft:state").then(setDraft)
-  }, [])
-  useEvent("draft:changed", setDraft)
-  if (!draft) return null
-  const when = new Date(draft.startedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })
-  return (
-    <div className="border-b border-sky-400/20 bg-sky-500/10 px-2.5 py-1.5 text-[11.5px] text-sky-100">
-      <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 leading-snug">
-          {t("A meeting from {when} was interrupted: {lines} lines, {messages} messages.", { when, lines: draft.lines, messages: draft.messages })}
-        </span>
-        <Button
-          variant="primary"
-          size="sm"
-          className="h-6 px-2.5 text-[11px]"
-          onClick={() => {
-            setError(null)
-            void api.invoke("draft:resume").catch((err) => setError(invokeError(err)))
-          }}
-        >
-          {t("Continue meeting")}
-        </Button>
-        <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px]" onClick={() => void api.invoke("draft:discard")}>
-          {t("Discard")}
-        </Button>
-      </div>
-      {error && <p className="selectable mt-1 text-[11px] text-rose-300">{error}</p>}
-    </div>
-  )
 }
 
 /**
@@ -364,6 +331,7 @@ function Answers({ listening, handsFree }: { listening: boolean; handsFree: bool
     setStream(null)
   })
   useEvent("chat:chunk", (c) => setStream((s) => (s && s.id === c.id ? { id: c.id, text: s.text + c.text } : c)))
+  useEvent("chat:dropped", ({ id }) => setStream((s) => (s && s.id === id ? null : s)))
   useEvent("chat:busy", setBusy)
   useEvent("chat:cleared", () => {
     setHistory([])

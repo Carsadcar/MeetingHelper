@@ -134,7 +134,7 @@ pub struct Llm {
 }
 
 /// The answer language "auto".
-const AUTO_LANGUAGE: &str = "Respond in the same language as the question you are answering, whatever language these instructions and the background notes are in. When the request itself is from the app (a quick action, a screenshot), use the language the conversation has been in.";
+pub const AUTO_LANGUAGE: &str = "Respond in the same language as the question you are answering, whatever language these instructions and the background notes are in. When the request itself is from the app (a quick action, a screenshot), use the language the conversation has been in.";
 
 const RESUME_PROMPT: &str = "Turn this resume into clean plain text. Keep every fact: roles, companies, dates, projects, technologies, education. Keep its language. Section headings on their own lines, '- ' for bullets. Do not summarise and do not add anything. Output only the text.";
 

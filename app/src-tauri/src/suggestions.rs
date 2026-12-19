@@ -102,6 +102,14 @@ pub fn parse_suggestions(text: &str) -> Option<(String, String, Vec<String>)> {
     Some((topic, context, questions))
 }
 
+/// What a snapshot holds: the topic, what is known about the other side, the list, and what was clicked already.
+pub fn parse_snapshot(v: &Value) -> Option<(String, String, Vec<Suggestion>, HashSet<String>)> {
+    let items = v["items"].as_array()?;
+    let items = items.iter().filter_map(|x| Some(Suggestion { id: x["id"].as_str()?.to_string(), text: x["text"].as_str()?.to_string() })).collect();
+    let used = v["used"].as_array().map(|u| u.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+    Some((v["topic"].as_str().unwrap_or("").to_string(), v["context"].as_str().unwrap_or("").to_string(), items, used))
+}
+
 /// New list, keeping the id of every question that was already there so the rail does not flicker.
 pub fn merge_suggestions(previous: &[Suggestion], questions: Vec<String>) -> Vec<Suggestion> {
     questions
@@ -116,6 +124,27 @@ pub fn merge_suggestions(previous: &[Suggestion], questions: Vec<String>) -> Vec
 impl SuggestionService {
     pub fn new(settings: Arc<SettingsStore>, llm: Arc<dyn Chat>, session: Arc<dyn TranscriptSource>, chat: Arc<ChatService>) -> Arc<SuggestionService> {
         Arc::new(SuggestionService { settings, llm, session, chat, state: Mutex::new(State::default()), events: Events::default() })
+    }
+
+    /// What is worth keeping across a restart (draft.rs).
+    pub fn snapshot(&self) -> Value {
+        let s = self.state.lock().unwrap();
+        let mut used: Vec<&String> = s.used.iter().collect();
+        used.sort();
+        json!({ "topic": s.topic, "context": s.context, "items": s.items, "used": used })
+    }
+
+    /// The list of a session that came back, as it was.
+    pub fn restore(&self, snapshot: &Value) {
+        let Some((topic, context, items, used)) = parse_snapshot(snapshot) else { return };
+        {
+            let mut s = self.state.lock().unwrap();
+            s.topic = topic;
+            s.context = context;
+            s.items = items;
+            s.used = used;
+        }
+        self.emit_state();
     }
 
     pub fn state(&self) -> Value {
@@ -331,6 +360,16 @@ mod tests {
         assert_eq!(q, vec!["What is Kafka?", "How do partitions work?", "A", "B"]);
         assert!(parse_suggestions("no json here").is_none());
         assert!(parse_suggestions("{\"topic\":\"x\"}").is_none());
+    }
+
+    #[test]
+    fn a_snapshot_of_the_list_comes_back_as_it_was() {
+        let v = json!({ "topic": "Kafka", "context": "Hiring for data", "items": [{ "id": "q1", "text": "What is Kafka?" }, { "text": "no id" }], "used": ["how do partitions work?"] });
+        let (topic, context, items, used) = parse_snapshot(&v).unwrap();
+        assert_eq!((topic.as_str(), context.as_str()), ("Kafka", "Hiring for data"));
+        assert_eq!(items, vec![Suggestion { id: "q1".into(), text: "What is Kafka?".into() }]);
+        assert!(used.contains("how do partitions work?"));
+        assert!(parse_snapshot(&json!({ "topic": "x" })).is_none());
     }
 
     #[test]

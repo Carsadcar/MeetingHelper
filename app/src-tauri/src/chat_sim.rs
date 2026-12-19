@@ -1,6 +1,6 @@
 //! The auto-answer simulator (scenarios: app/scripts/sim-scenarios.json): scripted "them" utterances with
 //! real pauses through the Rust ChatService and the real model, counting answers per scenario. Dev tool only.
-//!   meetingly.exe --chat-sim <scenarios.json> [runs] [gapMs] [set: all|quality]
+//!   cargo run --features eval --bin meetingly -- --chat-sim <scenarios.json> [runs] [gapMs] [set: all|quality]
 //! Env: SIM_CLAUDE=1 asks through the user's Claude Code (subscription), else UPSTREAM_BASE_URL, UPSTREAM_API_KEY; SIM_MODEL (default gpt-5.6-luna), SIM_MS_PER_CHAR (55), SIM_PARALLEL (6).
 
 use crate::chat::{Capture, ChatDeps, ChatService, ChatSettings, SessionView, Utterance};

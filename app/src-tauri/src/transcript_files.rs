@@ -86,6 +86,42 @@ pub fn write_transcript_file(dir: &Path, m: &Meeting, previous: Option<&Path>) -
     Ok(file)
 }
 
+/// "2026-12-15 14-01 Chat.txt": a file that goes with a session's transcript. Named by the time only, so a new title
+/// (the report gives one later) does not separate them.
+pub fn side_file_name(start_time: f64, what: &str) -> String {
+    let stamp = chrono::DateTime::from_timestamp_millis(start_time as i64).map(|d| d.with_timezone(&chrono::Local).format("%Y-%m-%d %H-%M").to_string()).unwrap_or_default();
+    format!("{stamp} {what}.txt")
+}
+
+/// What was heard and answered, in order, as plain text.
+pub fn chat_text(chat: &[crate::chat::ChatMessage]) -> String {
+    let parts: Vec<String> = chat
+        .iter()
+        .filter(|m| m.kind != "error")
+        .map(|m| match (m.role.as_str(), m.kind.as_str()) {
+            ("user", "auto") => format!("{}: {}", t("Heard"), m.text),
+            ("user", _) => format!("{}: {}", t("You"), m.text),
+            _ => m.text.clone(),
+        })
+        .collect();
+    format!("{}\n", parts.join("\n\n")).replace("\r\n", "\n").replace('\n', "\r\n")
+}
+
+/// The chat and the working copies of the resume and the vacancy, next to the transcript. Nothing is written for what is empty.
+pub fn write_side_files(dir: &Path, start_time: f64, chat: &[crate::chat::ChatMessage], resume: Option<&str>, vacancy: Option<&str>) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let crlf = |s: &str| s.replace("\r\n", "\n").replace('\n', "\r\n");
+    if chat.iter().any(|m| m.kind != "error") {
+        std::fs::write(dir.join(side_file_name(start_time, &t("Chat"))), chat_text(chat))?;
+    }
+    for (what, text) in [(t("Resume copy"), resume), (t("Job description copy"), vacancy)] {
+        if let Some(text) = text.map(str::trim).filter(|x| !x.is_empty()) {
+            std::fs::write(dir.join(side_file_name(start_time, &what)), crlf(text) + "\r\n")?;
+        }
+    }
+    Ok(())
+}
+
 type Draft = Arc<dyn Fn() -> Option<Meeting> + Send + Sync>;
 
 pub struct TranscriptAutosave {
@@ -120,7 +156,10 @@ impl TranscriptAutosave {
     pub fn finish(&self, m: &Meeting) -> std::io::Result<PathBuf> {
         let mut st = self.state.lock().unwrap();
         let result = write_transcript_file(&self.dir, m, st.0.as_deref());
-        *st = (None, 0);
+        // The file stays this session’s: saving again rewrites it instead of making a second.
+        if let Ok(path) = &result {
+            *st = (Some(path.clone()), m.transcript.len());
+        }
         result
     }
 
@@ -130,6 +169,11 @@ impl TranscriptAutosave {
         if file.exists() {
             *self.state.lock().unwrap() = (Some(file), 0);
         }
+    }
+
+    /// A new session: the next file is a new one.
+    pub fn reset(&self) {
+        *self.state.lock().unwrap() = (None, 0);
     }
 
     pub fn discard(&self) {

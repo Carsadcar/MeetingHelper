@@ -2,6 +2,7 @@
 // Only channels listed here are forwarded; the renderer gets full typing.
 
 import type {
+  Channel,
   ChatChunk,
   ChatMessage,
   Meeting,
@@ -9,7 +10,6 @@ import type {
   SessionState,
   OwnKeyInput,
   ClaudeStatus,
-  DraftState,
   ShotsState,
   Settings,
   SettingsView,
@@ -52,13 +52,16 @@ export interface InvokeMap {
   "session:start": () => SessionState
   "session:pause": () => SessionState
   "session:resume": () => SessionState
-  /** Stops transcription, saves the meeting, returns it (null when nothing was said). */
-  "session:finish": () => Meeting | null
-  "session:cancel": () => SessionState
-  /** The meeting interrupted by a crash or a power cut, if one was found at startup. */
-  "draft:state": () => DraftState | null
-  "draft:resume": () => void
-  "draft:discard": () => void
+  /** Stops listening. The session stays as it is (what was said, the chat, the copies); Start goes on with it. */
+  "session:stop": () => SessionState
+  /** Saves the session as a meeting (again: the same meeting is updated). The report only when asked for. Null when nothing was said. */
+  "session:save": (report: boolean) => Meeting | null
+  /** A new session: the chat, the transcript, the suggestions and the copies start empty. */
+  "session:new": () => void
+  /** Whether there is something in the session, and whether it changed since it was saved. */
+  "session:dirty": () => { hasContent: boolean; dirty: boolean }
+  /** What was said so far, line by line (a session that came back at startup has lines already). */
+  "session:lines": () => { text: string; speaker?: number | null; channel?: Channel | null }[]
   "session:audio": (pcm16: ArrayBuffer) => void
   "session:transcript": () => string
   /** The most recent finished utterance, if any. */
@@ -126,9 +129,11 @@ export interface EventMap {
   "settings:changed": SettingsView
   "chat:message": ChatMessage
   "chat:chunk": ChatChunk
+  /** A reply that was being written turned out to be a refusal to answer: take it off the screen. */
+  "chat:dropped": { id: string }
   "chat:busy": boolean
   "chat:cleared": undefined
-  "draft:changed": DraftState | null
+  "session:reset": undefined
   "shots:changed": ShotsState
   "suggestions:state": SuggestionsState
   "meetings:changed": undefined
@@ -162,11 +167,11 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   "session:start",
   "session:pause",
   "session:resume",
-  "session:finish",
-  "session:cancel",
-  "draft:state",
-  "draft:resume",
-  "draft:discard",
+  "session:stop",
+  "session:save",
+  "session:new",
+  "session:dirty",
+  "session:lines",
   "session:audio",
   "session:transcript",
   "session:last-utterance",
@@ -209,9 +214,10 @@ export const EVENT_CHANNELS: EventChannel[] = [
   "settings:changed",
   "chat:message",
   "chat:chunk",
+  "chat:dropped",
   "chat:busy",
   "chat:cleared",
-  "draft:changed",
+  "session:reset",
   "shots:changed",
   "suggestions:state",
   "meetings:changed",
